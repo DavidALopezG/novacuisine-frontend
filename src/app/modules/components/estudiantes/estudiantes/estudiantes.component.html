@@ -67,6 +67,10 @@
         <td class="actions-cell">
           <button pButton type="button" label="Expediente" icon="pi pi-folder-open"
             class="p-button-outlined p-button-sm" (click)="verExpediente(est)"></button>
+          <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-rounded"
+            pTooltip="Editar estudiante" tooltipPosition="top" (click)="abrirModalEditarEstudiante(est)"></button>
+          <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger"
+            pTooltip="Eliminar estudiante" tooltipPosition="top" (click)="confirmarEliminarEstudiante(est)"></button>
         </td>
       </tr>
     </ng-template>
@@ -128,7 +132,7 @@
             <div>
               <div class="receta-nombre">{{ receta.nombre }}</div>
               <p-tag severity="secondary" [value]="receta.nombre_asignatura || 'Sin asignatura'"></p-tag>
-              <p-tag *ngIf="receta.estado_version" [severity]="receta.estado_version === 'APROBADO' ? 'success' : 'warn'" [value]="receta.estado_version"></p-tag>
+              <p-tag *ngIf="receta.estado_version" [severity]="receta.estado_version === 'APROBADA' ? 'success' : 'warn'" [value]="receta.estado_version"></p-tag>
             </div>
             <i class="pi pi-book"></i>
           </li>
@@ -147,20 +151,25 @@
   </p-dialog>
 
   <!-- ============================================================
-       MODAL: Registrar nuevo estudiante
+       MODAL: Registrar / Editar estudiante
        ============================================================ -->
   <p-dialog
     [(visible)]="mostrarModalNuevoEstudiante"
     [modal]="true"
-    [style]="{ width: '480px' }"
+    [style]="{ width: '520px' }"
     [breakpoints]="{ '960px': '90vw' }"
-    header="Registrar Nuevo Estudiante"
+    [header]="editandoEstudiante ? 'Editar Estudiante' : 'Registrar Nuevo Estudiante'"
     (onHide)="cerrarModal()">
 
     <div class="form-grid">
-      <div class="form-field tw-col-span-2">
-        <label>Código de estudiante *</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.codigo_estudiante" placeholder="Ej: EST-00012" class="tw-w-full">
+      <div class="form-field">
+        <label>Cédula (ID de Usuario) *</label>
+        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.cedula" [readonly]="editandoEstudiante" placeholder="Ej: 0604069120" class="tw-w-full">
+      </div>
+
+      <div class="form-field">
+        <label>Código de estudiante {{ editandoEstudiante ? '*' : '(opcional)' }}</label>
+        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.codigo_estudiante" placeholder="Auto si se deja vacío" class="tw-w-full">
       </div>
 
       <div class="form-field">
@@ -169,17 +178,23 @@
       </div>
 
       <div class="form-field">
-        <label>Apellido</label>
+        <label>Apellido *</label>
         <input type="text" pInputText [(ngModel)]="nuevoEstudiante.apellido" placeholder="Apellido" class="tw-w-full">
       </div>
 
       <div class="form-field tw-col-span-2">
-        <label>Email</label>
+        <label>Email *</label>
         <input type="email" pInputText [(ngModel)]="nuevoEstudiante.email" placeholder="correo@ejemplo.com" class="tw-w-full">
       </div>
 
+      <div class="form-field tw-col-span-2" *ngIf="!editandoEstudiante">
+        <label>Contraseña inicial (opcional)</label>
+        <input type="password" pInputText [(ngModel)]="nuevoEstudiante.contrasena" placeholder="Si lo dejas vacío será Nova + Cédula" class="tw-w-full">
+        <small class="tw-text-gray-500">Mínimo 8 caracteres con letras y números (por defecto: Nova + número de cédula).</small>
+      </div>
+
       <div class="form-field tw-col-span-2">
-        <label>Titulación</label>
+        <label>Titulación *</label>
         <p-select
           [options]="titulacionOptions"
           [(ngModel)]="nuevoEstudiante.titulacion_id"
@@ -191,12 +206,7 @@
         </p-select>
       </div>
 
-      <div class="form-field">
-        <label>Cédula</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.cedula" placeholder="Ej: 0604069120" class="tw-w-full">
-      </div>
-
-      <div class="form-field">
+      <div class="form-field tw-col-span-2">
         <label>Fecha de nacimiento</label>
         <input type="date" pInputText [(ngModel)]="nuevoEstudiante.fecha_nacimiento" class="tw-w-full">
         <small class="tw-text-gray-500">Edad mínima de ingreso: 16 años.</small>
@@ -205,13 +215,15 @@
       <div class="form-field tw-col-span-2">
         <label>Foto tamaño carnet</label>
         <input type="file" accept="image/*" (change)="onFotoSeleccionada($event)">
-        <small class="tw-text-gray-500">Se sube después de registrar al estudiante.</small>
+        <small class="tw-text-gray-500">Se sube al guardar los datos del estudiante.</small>
       </div>
     </div>
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
-      <button pButton type="button" label="Registrar" icon="pi pi-check" [loading]="subiendoFoto" (click)="crearEstudiante()"></button>
+      <button pButton type="button" [label]="editandoEstudiante ? 'Guardar Cambios' : 'Registrar'" icon="pi pi-check"
+        [loading]="subiendoFoto || guardandoEstudiante" [disabled]="subiendoFoto || guardandoEstudiante"
+        (click)="crearEstudiante()"></button>
     </ng-template>
   </p-dialog>
 

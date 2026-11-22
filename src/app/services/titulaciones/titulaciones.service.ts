@@ -13,11 +13,11 @@ export class TitulacionesService {
     return this.http.get<any[]>(this.apiUrl);
   }
 
-  crearTitulacion(titulacion: { nombre_titulacion: string }): Observable<any> {
+  crearTitulacion(titulacion: { nombre_titulacion: string; tipo: string; duracion_meses?: number | null }): Observable<any> {
     return this.http.post(this.apiUrl, titulacion);
   }
 
-  actualizarTitulacion(id: number, titulacion: { nombre_titulacion: string }): Observable<any> {
+  actualizarTitulacion(id: number, titulacion: { nombre_titulacion: string; tipo: string; duracion_meses?: number | null }): Observable<any> {
     return this.http.put(`${this.apiUrl}/${id}`, titulacion);
   }
 

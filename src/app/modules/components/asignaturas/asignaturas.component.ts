@@ -65,6 +65,7 @@ export class AsignaturasComponent implements OnInit {
 
   mostrarModal = false;
   modoEdicion = false;
+  guardando = false;
   asignaturaSeleccionadaId: number | null = null;
 
   form = {
@@ -162,12 +163,23 @@ export class AsignaturasComponent implements OnInit {
   }
 
   guardarAsignatura(): void {
-    if (!this.form.nombre_asignatura.trim()) {
-      this.notif.advertencia('El nombre de la asignatura es obligatorio.');
+    if (this.guardando) return;
+    const nombre = this.form.nombre_asignatura.trim();
+    if (nombre.length < 3 || nombre.length > 120) {
+      this.notif.advertencia('El nombre de la asignatura debe tener entre 3 y 120 caracteres.');
+      return;
+    }
+    if (!this.form.nivel) {
+      this.notif.advertencia('Selecciona el nivel del pensum.');
+      return;
+    }
+    if (!this.form.titulacion_id) {
+      this.notif.advertencia('Selecciona la titulación de la asignatura.');
       return;
     }
 
-    const payload = { ...this.form };
+    this.guardando = true;
+    const payload = { ...this.form, nombre_asignatura: nombre };
 
     const accion = this.modoEdicion && this.asignaturaSeleccionadaId
       ? this.asignaturasService.actualizarAsignatura(this.asignaturaSeleccionadaId, payload)
@@ -175,11 +187,15 @@ export class AsignaturasComponent implements OnInit {
 
     accion.subscribe({
       next: () => {
+        this.guardando = false;
         this.notif.exito(this.modoEdicion ? 'Asignatura actualizada.' : 'Asignatura creada.');
         this.cerrarModal();
         this.cargarAsignaturas();
       },
-      error: (err) => this.notif.error(err?.error?.error || 'No se pudo guardar la asignatura.')
+      error: (err) => {
+        this.guardando = false;
+        this.notif.error(err?.error?.error || 'No se pudo guardar la asignatura.');
+      }
     });
   }
 

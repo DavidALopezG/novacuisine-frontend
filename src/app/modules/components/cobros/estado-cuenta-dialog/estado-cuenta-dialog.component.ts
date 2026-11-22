@@ -54,17 +54,17 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
     <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-2" *ngIf="r.saldo_c > 0">
       <span class="tw-font-semibold tw-text-sm">Registrar pago (se aplica primero a la cuota más antigua)</span>
       <div class="tw-flex tw-flex-wrap tw-gap-3 tw-items-end">
-        <div class="tw-flex tw-flex-col tw-gap-1">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto">
           <label class="tw-text-xs tw-text-gray-600">Monto ($)</label>
-          <p-inputNumber [(ngModel)]="montoPago" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-40"></p-inputNumber>
+          <p-inputNumber [(ngModel)]="montoPago" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full sm:tw-w-40"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto">
           <label class="tw-text-xs tw-text-gray-600">Método</label>
-          <p-select [options]="metodos" [(ngModel)]="metodo" optionLabel="label" optionValue="value" styleClass="tw-w-44" appendTo="body"></p-select>
+          <p-select [options]="metodos" [(ngModel)]="metodo" optionLabel="label" optionValue="value" styleClass="tw-w-full sm:tw-w-44" appendTo="body"></p-select>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1" *ngIf="planesOpciones.length > 2">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto" *ngIf="planesOpciones.length > 2">
           <label class="tw-text-xs tw-text-gray-600">Aplicar a</label>
-          <p-select [options]="planesOpciones" [(ngModel)]="planFiltro" optionLabel="label" optionValue="value" styleClass="tw-w-52" appendTo="body"></p-select>
+          <p-select [options]="planesOpciones" [(ngModel)]="planFiltro" optionLabel="label" optionValue="value" styleClass="tw-w-full sm:tw-w-52" appendTo="body"></p-select>
         </div>
         <button pButton type="button" icon="pi pi-check" label="Confirmar pago" [disabled]="procesando || !!errorPago"
           [loading]="procesando" (click)="pagar()"></button>
@@ -82,7 +82,7 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
     <!-- Cuotas por mes -->
     <div>
       <h4 class="tw-font-semibold tw-mb-2">Cuotas por mes</h4>
-      <p-table [value]="data.cuotas" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="320px">
+      <p-table [value]="data.cuotas" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="320px" [tableStyle]="{ 'min-width': '48rem' }">
         <ng-template pTemplate="header">
           <tr>
             <th>Mes</th><th>Concepto</th><th>Vence</th>
@@ -123,9 +123,9 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
 
     <!-- Historial -->
     <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
-      <div>
+      <div class="tw-min-w-0">
         <h4 class="tw-font-semibold tw-mb-2">Historial de pagos</h4>
-        <p-table [value]="data.pagos" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="200px">
+        <p-table [value]="data.pagos" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="200px" [tableStyle]="{ 'min-width': '26rem' }">
           <ng-template pTemplate="header"><tr><th>Fecha</th><th>Cuota</th><th class="tw-text-right">Monto</th><th>Método</th></tr></ng-template>
           <ng-template pTemplate="body" let-p>
             <tr><td>{{ p.fecha_pago | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ p.concepto || ('#' + p.obligacion_id) }}</td>
@@ -134,9 +134,9 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
           <ng-template pTemplate="emptymessage"><tr><td colspan="4" class="tw-text-center tw-text-gray-400 tw-py-3">Sin pagos registrados.</td></tr></ng-template>
         </p-table>
       </div>
-      <div>
+      <div class="tw-min-w-0">
         <h4 class="tw-font-semibold tw-mb-2">Ajustes y auditoría</h4>
-        <p-table [value]="data.ajustes" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="200px">
+        <p-table [value]="data.ajustes" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="200px" [tableStyle]="{ 'min-width': '24rem' }">
           <ng-template pTemplate="header"><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th></tr></ng-template>
           <ng-template pTemplate="body" let-a>
             <tr><td>{{ a.fecha | date:'dd/MM/yyyy' }}</td><td>{{ a.tipo }}</td><td>{{ a.detalle }}</td></tr>
@@ -204,7 +204,7 @@ export class EstadoCuentaDialogComponent implements OnChanges {
   guardandoEdicion = false;
   edit: { obligacion_id: number; concepto: string; monto_base: number | null; fecha_vencimiento: string; pagado: number; recargo: number } | null = null;
 
-  constructor(private cobros: CobrosService, private notif: NotificacionService) {}
+  constructor(private cobros: CobrosService, private notif: NotificacionService) { }
 
   ngOnChanges(ch: SimpleChanges): void {
     if (ch['visible'] && this.visible && this.estudianteId !== null) this.cargar();

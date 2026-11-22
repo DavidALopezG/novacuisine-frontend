@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HorariosService } from '../../../../services/horarios/horarios.service';
 import { AsignaturasService } from '../../../../services/asignaturas/asignaturas.service';
 import { EstudiantesService } from '../../../../services/estudiantes/estudiantes.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 
@@ -28,11 +29,18 @@ interface GrupoDocente {
   asignatura_id: number;
   nombre_asignatura: string;
   titulacion_id: number | null;
+  nivel?: string;
+  nivel_orden?: number;
   dia_semana: string;
+  dias_grupo?: string;
+  dias_lista?: string[];
+  grupo_codigo?: string;
   hora_inicio: string;
   hora_fin: string;
   aula: string | null;
-  modalidad: 'Presencial' | 'Intensivo';
+  modalidad: string;
+  periodo_academico?: string;
+  vigente?: boolean;
   alumnos_matriculados: number;
   cupo_maximo: number;
 }
@@ -74,14 +82,23 @@ export class MisGruposComponent implements OnInit {
 
   diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   diaOptions = this.diasSemana.map(d => ({ label: d, value: d }));
-  modalidadOptions = [
+  modalidadOptions: { label: string; value: string }[] = [
     { label: 'Presencial', value: 'Presencial' },
-    { label: 'Intensivo', value: 'Intensivo' }
+    { label: 'Intensivo', value: 'Intensivo' },
+    { label: 'Virtual', value: 'Virtual' }
+  ];
+  periodoActivoDefecto = '2026-II';
+
+  estadoAcademicoOptions = [
+    { label: 'Cursando', value: 'CURSANDO' },
+    { label: 'Aprobado ✓', value: 'APROBADO' },
+    { label: 'Reprobado', value: 'REPROBADO' }
   ];
 
   // ── Modal crear/editar grupo ──────────────────────────────
   mostrarModal = false;
   editandoId: number | null = null; // null = creando, con valor = editando ese horario_id
+  diasSeleccionados: string[] = ['Lunes'];
 
   formGrupo = {
     asignatura_id: null as number | null,
@@ -89,12 +106,25 @@ export class MisGruposComponent implements OnInit {
     hora_inicio: '',
     hora_fin: '',
     aula: '',
-    modalidad: 'Presencial' as 'Presencial' | 'Intensivo'
+    modalidad: 'Presencial' as string,
+    periodo_academico: '2026-II',
+    vigente: true
   };
+
+  toggleDiaSeleccionado(dia: string): void {
+    const idx = this.diasSeleccionados.indexOf(dia);
+    if (idx >= 0) {
+      if (this.diasSeleccionados.length > 1) {
+        this.diasSeleccionados.splice(idx, 1);
+      }
+    } else {
+      this.diasSeleccionados.push(dia);
+    }
+  }
 
   get asignaturaOptions(): { label: string; value: number }[] {
     return this.asignaturas.map(a => ({
-      label: a.nivel ? `[${a.nivel}] ${a.nombre_asignatura}` : a.nombre_asignatura,
+      label: a.nivel ? `[Nivel ${a.nivel_orden || ''} · ${a.nivel}] ${a.nombre_asignatura}` : a.nombre_asignatura,
       value: a.asignatura_id
     }));
   }
@@ -104,6 +134,7 @@ export class MisGruposComponent implements OnInit {
   cargandoMatricula = false;
   horarioMatriculaId: number | null = null;
   horarioMatriculaNombre = '';
+  horarioMatriculaDiasGrupo = '';
   horarioMatriculaTitulacionId: number | null = null;
   horarioMatriculaCupoMaximo: number = CUPO_MAXIMO_DEFAULT;
   estudiantesMatriculados: any[] = [];
@@ -112,15 +143,9 @@ export class MisGruposComponent implements OnInit {
 
   get estudiantesDisponiblesOptions(): { label: string; value: string }[] {
     const yaMatriculadosIds = new Set(this.estudiantesMatriculados.map(e => String(e.estudiante_id)));
-    // Antes esto filtraba también por e.titulacion_id === this.horarioMatriculaTitulacionId,
-    // lo que ocultaba SILENCIOSAMENTE a cualquier estudiante de otra titulación — aunque
-    // "Asignar receta" (estudiante_receta_acceso) nunca tuvo esa restricción. Se quita para
-    // que ambos flujos sean consistentes: el docente decide, no un filtro oculto.
     return this.estudiantes
       .filter(e => !yaMatriculadosIds.has(String(e.estudiante_id)))
       .sort((a, b) => {
-        // Los de la misma titulación del grupo aparecen primero (más probable que sean
-        // los que busca el docente), el resto queda disponible más abajo en la lista.
         const aCoincide = a.titulacion_id === this.horarioMatriculaTitulacionId ? 0 : 1;
         const bCoincide = b.titulacion_id === this.horarioMatriculaTitulacionId ? 0 : 1;
         return aCoincide - bCoincide;
@@ -136,24 +161,72 @@ export class MisGruposComponent implements OnInit {
     private horariosService: HorariosService,
     private asignaturasService: AsignaturasService,
     private estudiantesService: EstudiantesService,
+    private parametrosService: ParametrosService,
     private notif: NotificacionService,
     private confirmacion: ConfirmationService
   ) { }
 
   ngOnInit(): void {
+    this.cargarCatalogoParametros();
     this.cargarGrupos();
     this.cargarAsignaturas();
     this.cargarEstudiantes();
+  }
+
+  cargarCatalogoParametros(): void {
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat) => {
+        if (cat?.modalidades?.length) {
+          this.modalidadOptions = cat.modalidades.map((m: string) => ({ label: m, value: m }));
+        }
+        if (cat?.config_general?.periodo_activo) {
+          this.periodoActivoDefecto = cat.config_general.periodo_activo;
+        }
+      },
+      error: () => { }
+    });
+  }
+
+  private unificarGruposPorCodigo(filas: GrupoDocente[]): GrupoDocente[] {
+    const ordenDias: Record<string, number> = {
+      'Lunes': 1, 'Martes': 2, 'Miércoles': 3, 'Jueves': 4, 'Viernes': 5, 'Sábado': 6, 'Domingo': 7
+    };
+    const mapa = new Map<string, GrupoDocente>();
+
+    for (const f of filas || []) {
+      const clave = f.grupo_codigo || `H-${f.horario_id}`;
+      const existente = mapa.get(clave);
+      if (!existente) {
+        const diasIniciales = f.dias_grupo
+          ? f.dias_grupo.split(',').map(d => d.trim()).filter(Boolean)
+          : [f.dia_semana];
+        const diasUnicos = Array.from(new Set(diasIniciales)).sort((a, b) => (ordenDias[a] || 99) - (ordenDias[b] || 99));
+        mapa.set(clave, {
+          ...f,
+          dias_lista: diasUnicos,
+          dias_grupo: diasUnicos.join(', ')
+        });
+      } else {
+        const lista = existente.dias_lista || [existente.dia_semana];
+        if (!lista.includes(f.dia_semana)) {
+          lista.push(f.dia_semana);
+          lista.sort((a, b) => (ordenDias[a] || 99) - (ordenDias[b] || 99));
+        }
+        existente.dias_lista = lista;
+        existente.dias_grupo = lista.join(', ');
+      }
+    }
+
+    return Array.from(mapa.values());
   }
 
   cargarGrupos(): void {
     this.loading = true;
     this.error = null;
 
-    // El backend ya filtra por docente_id = usuario autenticado cuando rol = Docente
     this.horariosService.obtenerHorarios().subscribe({
       next: (data) => {
-        this.grupos = data;
+        this.grupos = this.unificarGruposPorCodigo(data);
         this.loading = false;
       },
       error: (err) => {
@@ -179,35 +252,51 @@ export class MisGruposComponent implements OnInit {
   }
 
   get totalEstudiantes(): number {
-    // Suma real de matriculados por grupo (ya no es un estimado: viene de
-    // la tabla matriculas_horario). Un mismo estudiante en 2 grupos cuenta 2 veces.
-    return this.grupos.reduce((acc, g) => acc + (g.alumnos_matriculados || 0), 0);
+    // Evita contar dos veces los bloques que pertenecen al mismo grupo_codigo
+    const vistos = new Set<string>();
+    let suma = 0;
+    for (const g of this.grupos) {
+      const clave = g.grupo_codigo || `H-${g.horario_id}`;
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      suma += g.alumnos_matriculados || 0;
+    }
+    return suma;
   }
 
   // ─────────────────── Crear / Editar ──────────────────────
 
   abrirModalNuevo(): void {
     this.editandoId = null;
+    this.diasSeleccionados = ['Lunes'];
     this.formGrupo = {
       asignatura_id: null,
       dia_semana: 'Lunes',
       hora_inicio: '',
       hora_fin: '',
       aula: '',
-      modalidad: 'Presencial'
+      modalidad: this.modalidadOptions[0]?.value || 'Presencial',
+      periodo_academico: this.periodoActivoDefecto || '2026-II',
+      vigente: true
     };
     this.mostrarModal = true;
   }
 
   abrirModalEditar(grupo: GrupoDocente): void {
     this.editandoId = grupo.horario_id;
+    const dias = grupo.dias_lista && grupo.dias_lista.length > 0
+      ? [...grupo.dias_lista]
+      : (grupo.dias_grupo ? grupo.dias_grupo.split(',').map(d => d.trim()).filter(Boolean) : [grupo.dia_semana]);
+    this.diasSeleccionados = dias.length > 0 ? dias : [grupo.dia_semana];
     this.formGrupo = {
       asignatura_id: grupo.asignatura_id,
-      dia_semana: grupo.dia_semana,
-      hora_inicio: grupo.hora_inicio,
-      hora_fin: grupo.hora_fin,
+      dia_semana: this.diasSeleccionados[0] || grupo.dia_semana,
+      hora_inicio: grupo.hora_inicio ? String(grupo.hora_inicio).slice(0, 5) : '',
+      hora_fin: grupo.hora_fin ? String(grupo.hora_fin).slice(0, 5) : '',
       aula: grupo.aula || '',
-      modalidad: grupo.modalidad || 'Presencial'
+      modalidad: grupo.modalidad || 'Presencial',
+      periodo_academico: grupo.periodo_academico || '2026-II',
+      vigente: grupo.vigente !== false
     };
     this.mostrarModal = true;
   }
@@ -223,15 +312,26 @@ export class MisGruposComponent implements OnInit {
       return;
     }
 
+    if (this.diasSeleccionados.length === 0) {
+      this.notif.advertencia('Selecciona al menos un día de la semana.');
+      return;
+    }
+
     if (this.formGrupo.hora_fin <= this.formGrupo.hora_inicio) {
       this.notif.advertencia('La hora de fin debe ser posterior a la hora de inicio.');
       return;
     }
 
     const creandoNuevo = !this.editandoId;
+    const payload = {
+      ...this.formGrupo,
+      dia_semana: this.diasSeleccionados[0] || 'Lunes',
+      dias_semana: this.diasSeleccionados,
+      forzar
+    };
     const peticion = this.editandoId
-      ? this.horariosService.actualizarHorario(this.editandoId, { ...this.formGrupo, forzar })
-      : this.horariosService.crearHorario(this.formGrupo);
+      ?this.horariosService.actualizarHorario(this.editandoId, payload)
+      : this.horariosService.crearHorario(payload);
 
     peticion.subscribe({
       next: (resp: any) => {
@@ -242,11 +342,9 @@ export class MisGruposComponent implements OnInit {
         this.loading = true;
         this.horariosService.obtenerHorarios().subscribe({
           next: (data) => {
-            this.grupos = data;
+            this.grupos = this.unificarGruposPorCodigo(data);
             this.loading = false;
-            // Al crear un grupo nuevo, abre de una vez su matrícula para
-            // ingresar estudiantes de la asignatura recién elegida.
-            const creado = nuevoId ? data.find((h: any) => h.horario_id === nuevoId) : null;
+            const creado = nuevoId ? this.grupos.find((h: any) => h.horario_id === nuevoId) : null;
             if (creado) this.abrirModalMatricula(creado);
           },
           error: () => { this.error = 'No se pudieron recargar tus grupos.'; this.loading = false; }
@@ -273,9 +371,10 @@ export class MisGruposComponent implements OnInit {
   }
 
   eliminarGrupo(grupo: GrupoDocente): void {
+    const diasTexto = grupo.dias_grupo || grupo.dia_semana;
     this.confirmacion.confirm({
       header: 'Eliminar grupo',
-      message: `¿Eliminar el grupo de "${grupo.nombre_asignatura}" (${grupo.dia_semana})? Esta acción no se puede deshacer.`,
+      message: `¿Eliminar el grupo de "${grupo.nombre_asignatura}" (${diasTexto})? Esta acción no se puede deshacer.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Eliminar',
       rejectLabel: 'Cancelar',
@@ -294,7 +393,9 @@ export class MisGruposComponent implements OnInit {
 
   abrirModalMatricula(grupo: GrupoDocente): void {
     this.horarioMatriculaId = grupo.horario_id;
-    this.horarioMatriculaNombre = `${grupo.nombre_asignatura} — ${grupo.dia_semana}`;
+    const diasLabel = grupo.dias_grupo || grupo.dia_semana;
+    this.horarioMatriculaNombre = `${grupo.nombre_asignatura} — ${diasLabel}`;
+    this.horarioMatriculaDiasGrupo = diasLabel;
     this.horarioMatriculaTitulacionId = grupo.titulacion_id ?? null;
     this.horarioMatriculaCupoMaximo = grupo.cupo_maximo ?? CUPO_MAXIMO_DEFAULT;
     this.estudianteAMatricular = null;
@@ -386,7 +487,7 @@ export class MisGruposComponent implements OnInit {
         if (err?.status === 409 && err?.error?.tipo === 'CRUCE_HORARIO_ESTUDIANTE') {
           const cruces = err.error.cruces || [];
           const detalle = cruces
-            .map((c: any) => `${c.nombre_asignatura || 'otro grupo'} (${c.dia_semana} ${c.hora_inicio}-${c.hora_fin})`)
+            .map((c: any) => `${c.nombre_asignatura || 'otro grupo'} (${c.dia_semana} ${String(c.hora_inicio).slice(0, 5)}-${String(c.hora_fin).slice(0, 5)})`)
             .join(', ');
           this.confirmacion.confirm({
             header: 'Cruce de horario',
@@ -427,6 +528,20 @@ export class MisGruposComponent implements OnInit {
           },
           error: (err) => this.notif.error(err?.error?.error || 'No se pudo retirar al estudiante.')
         });
+      }
+    });
+  }
+
+  cambiarEstadoAcademico(estudiante: any, nuevoEstado: string): void {
+    if (!this.horarioMatriculaId || !nuevoEstado) return;
+    this.horariosService.actualizarEstadoAcademico(this.horarioMatriculaId, estudiante.estudiante_id, nuevoEstado, estudiante.nota_final).subscribe({
+      next: (res) => {
+        estudiante.estado_academico = nuevoEstado;
+        this.notif.exito(res?.mensaje || `Estado académico actualizado a ${nuevoEstado}.`);
+      },
+      error: (err) => {
+        this.notif.error(err?.error?.error || 'No se pudo actualizar el estado académico.');
+        this.cargarMatriculados();
       }
     });
   }

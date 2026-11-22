@@ -7,6 +7,7 @@ import { UsuariosService } from '../../../../services/usuarios/usuarios.service'
 import { EstudiantesService } from '../../../../services/estudiantes/estudiantes.service';
 import { AuthService } from '../../../../services/auth.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 
 import { ConfirmationService } from 'primeng/api';
@@ -20,6 +21,7 @@ import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TooltipModule } from 'primeng/tooltip';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
 @Component({
   selector: 'app-gestion-horarios',
@@ -38,6 +40,7 @@ import { TooltipModule } from 'primeng/tooltip';
     MessageModule,
     ConfirmDialogModule,
     TooltipModule,
+    ToggleSwitchModule,
   ],
   providers: [ConfirmationService],
   templateUrl: './gestion-horarios.component.html',
@@ -54,10 +57,26 @@ export class GestionHorariosComponent implements OnInit {
   loading = true;
   error: string | null = null;
 
-  mostrarModal = false;
+  // Filtros de vigencia y periodo académico
+  filtroSoloVigentes = true;
+  filtroPeriodo = '';
 
-  diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+  mostrarModal = false;
+  editandoId: number | null = null;
+  guardandoHorario = false;
+
+  diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   diaOptions = this.diasSemana.map(d => ({ label: d, value: d }));
+  modalidadOptions = [
+    { label: 'Presencial', value: 'Presencial' },
+    { label: 'Intensivo', value: 'Intensivo' },
+    { label: 'Virtual', value: 'Virtual' },
+    { label: 'Híbrida', value: 'Híbrida' }
+  ];
+  periodosCatalogo: string[] = ['2026-I', '2026-II', '2027-I'];
+  periodoActivoDefault = '2026-II';
+
+  diasSeleccionados: string[] = ['Lunes'];
 
   formHorario = {
     asignatura_id: null as number | null,
@@ -65,8 +84,41 @@ export class GestionHorariosComponent implements OnInit {
     dia_semana: 'Lunes',
     hora_inicio: '',
     hora_fin: '',
-    aula: ''
+    aula: '',
+    modalidad: 'Presencial' as string,
+    periodo_academico: '2026-II',
+    vigente: true
   };
+
+  get periodosOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    for (const h of this.horarios) {
+      if (h.periodo_academico) set.add(h.periodo_academico);
+    }
+    return [
+      { label: 'Todos los periodos', value: '' },
+      ...Array.from(set).sort().reverse().map(p => ({ label: `Periodo ${p}`, value: p }))
+    ];
+  }
+
+  get horariosFiltrados(): any[] {
+    return this.horarios.filter(h => {
+      if (this.filtroSoloVigentes && h.vigente === false) return false;
+      if (this.filtroPeriodo && (h.periodo_academico || '2026-II') !== this.filtroPeriodo) return false;
+      return true;
+    });
+  }
+
+  toggleDiaSeleccionado(dia: string): void {
+    const idx = this.diasSeleccionados.indexOf(dia);
+    if (idx >= 0) {
+      if (this.diasSeleccionados.length > 1) {
+        this.diasSeleccionados.splice(idx, 1);
+      }
+    } else {
+      this.diasSeleccionados.push(dia);
+    }
+  }
 
   get asignaturaOptions(): { label: string; value: number }[] {
     return this.asignaturas.map(a => ({
@@ -84,10 +136,16 @@ export class GestionHorariosComponent implements OnInit {
   cargandoMatricula = false;
   horarioMatriculaId: number | null = null;
   horarioMatriculaNombre = '';
+  horarioMatriculaDiasGrupo = '';
   horarioMatriculaTitulacionId: number | null = null;
   estudiantesMatriculados: any[] = [];
   estudianteAMatricular: string | null = null;
   guardandoMatricula = false;
+  estadoAcademicoOptions = [
+    { label: 'Cursando', value: 'CURSANDO' },
+    { label: 'Aprobado ✓', value: 'APROBADO' },
+    { label: 'Reprobado ✗', value: 'REPROBADO' }
+  ];
 
   // Solo se puede matricular estudiantes de la misma titulación que la asignatura del grupo,
   // y se excluyen los que ya están matriculados en este bloque.
@@ -118,11 +176,13 @@ export class GestionHorariosComponent implements OnInit {
     private estudiantesService: EstudiantesService,
     private authService: AuthService,
     private notif: NotificacionService,
-    private confirmacion: ConfirmationService
+    private confirmacion: ConfirmationService,
+    private parametrosService: ParametrosService
   ) { }
 
   ngOnInit(): void {
     this.esAdmin = this.authService.getRoleFromToken() === 1;
+    this.cargarCatalogoParametros();
     this.cargarHorarios();
     this.cargarAsignaturas();
     this.cargarEstudiantes();
@@ -131,13 +191,64 @@ export class GestionHorariosComponent implements OnInit {
     }
   }
 
+  cargarCatalogoParametros(): void {
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat: any) => {
+        if (cat?.modalidades?.length) {
+          this.modalidadOptions = cat.modalidades.map((m: string) => ({ label: m, value: m }));
+        }
+        if (cat?.periodos_academicos?.length) {
+          this.periodosCatalogo = cat.periodos_academicos;
+        }
+        if (cat?.config?.periodo_activo) {
+          this.periodoActivoDefault = cat.config.periodo_activo;
+          this.formHorario.periodo_academico = cat.config.periodo_activo;
+        }
+      },
+      error: () => { /* usa fallback */ }
+    });
+  }
+
+  private unificarHorariosPorGrupo(filas: any[]): any[] {
+    const ordenDias: Record<string, number> = {
+      'Lunes': 1, 'Martes': 2, 'Miércoles': 3, 'Jueves': 4, 'Viernes': 5, 'Sábado': 6, 'Domingo': 7
+    };
+    const mapa = new Map<string, any>();
+
+    for (const f of filas || []) {
+      const clave = f.grupo_codigo || `H-${f.horario_id}`;
+      const existente = mapa.get(clave);
+      if (!existente) {
+        const diasIniciales = f.dias_grupo
+          ? String(f.dias_grupo).split(',').map((d: string) => d.trim()).filter(Boolean)
+          : [f.dia_semana];
+        const diasUnicos = Array.from(new Set(diasIniciales)).sort((a, b) => (ordenDias[a] || 99) - (ordenDias[b] || 99));
+        mapa.set(clave, {
+          ...f,
+          dias_lista: diasUnicos,
+          dias_grupo: diasUnicos.join(', ')
+        });
+      } else {
+        const lista: string[] = existente.dias_lista || [existente.dia_semana];
+        if (!lista.includes(f.dia_semana)) {
+          lista.push(f.dia_semana);
+          lista.sort((a, b) => (ordenDias[a] || 99) - (ordenDias[b] || 99));
+        }
+        existente.dias_lista = lista;
+        existente.dias_grupo = lista.join(', ');
+      }
+    }
+
+    return Array.from(mapa.values());
+  }
+
   cargarHorarios(): void {
     this.loading = true;
     this.error = null;
 
     this.horariosService.obtenerHorarios().subscribe({
       next: (data) => {
-        this.horarios = data;
+        this.horarios = this.unificarHorariosPorGrupo(data);
         this.loading = false;
       },
       error: (err) => {
@@ -170,24 +281,56 @@ export class GestionHorariosComponent implements OnInit {
   }
 
   abrirModalNuevo(): void {
+    this.editandoId = null;
+    this.diasSeleccionados = ['Lunes'];
     this.formHorario = {
       asignatura_id: null,
       docente_id: null,
       dia_semana: 'Lunes',
       hora_inicio: '',
       hora_fin: '',
-      aula: ''
+      aula: '',
+      modalidad: 'Presencial',
+      periodo_academico: '2026-II',
+      vigente: true
+    };
+    this.mostrarModal = true;
+  }
+
+  abrirModalEditar(h: any): void {
+    this.editandoId = h.horario_id;
+    const dias = h.dias_lista && h.dias_lista.length > 0
+      ? [...h.dias_lista]
+      : (h.dias_grupo ? String(h.dias_grupo).split(',').map((d: string) => d.trim()).filter(Boolean) : [h.dia_semana]);
+    this.diasSeleccionados = dias.length > 0 ? dias : [h.dia_semana];
+    this.formHorario = {
+      asignatura_id: h.asignatura_id,
+      docente_id: h.docente_id || null,
+      dia_semana: this.diasSeleccionados[0] || h.dia_semana,
+      hora_inicio: h.hora_inicio ? String(h.hora_inicio).slice(0, 5) : '',
+      hora_fin: h.hora_fin ? String(h.hora_fin).slice(0, 5) : '',
+      aula: h.aula || '',
+      modalidad: h.modalidad || 'Presencial',
+      periodo_academico: h.periodo_academico || '2026-II',
+      vigente: h.vigente !== false
     };
     this.mostrarModal = true;
   }
 
   cerrarModal(): void {
     this.mostrarModal = false;
+    this.editandoId = null;
   }
 
-  guardarHorario(): void {
+  guardarHorario(forzar: boolean = false): void {
+    if (this.guardandoHorario) return;
     if (!this.formHorario.asignatura_id || !this.formHorario.hora_inicio || !this.formHorario.hora_fin) {
       this.notif.info('Selecciona la asignatura y completa la hora de inicio y fin.');
+      return;
+    }
+
+    if (this.diasSeleccionados.length === 0) {
+      this.notif.advertencia('Selecciona al menos un día de la semana.');
       return;
     }
 
@@ -196,81 +339,126 @@ export class GestionHorariosComponent implements OnInit {
       return;
     }
 
-    this.horariosService.crearHorario(this.formHorario).subscribe({
-      next: (resp) => {
-        this.notif.exito('Horario creado correctamente.');
-        this.cerrarModal();
-        const nuevoId = resp?.horario?.horario_id;
-        this.loading = true;
-        this.horariosService.obtenerHorarios().subscribe({
-          next: (data) => {
-            this.horarios = data;
-            this.loading = false;
-            // Abre directamente la matrícula del grupo recién creado, para que
-            // puedas ingresar estudiantes de una vez según la asignatura elegida.
-            const creado = nuevoId ? data.find((h: any) => h.horario_id === nuevoId) : null;
-            if (creado) this.abrirModalMatricula(creado);
+    this.guardandoHorario = true;
+
+    const payload = {
+      ...this.formHorario,
+      dia_semana: this.diasSeleccionados[0] || 'Lunes',
+      dias_semana: this.diasSeleccionados,
+      forzar
+    };
+
+    if (this.editandoId) {
+        this.horariosService.actualizarHorario(this.editandoId, payload).subscribe({
+          next: () => {
+            this.guardandoHorario = false;
+            this.notif.exito('Grupo/horario actualizado correctamente.');
+            this.cerrarModal();
+            this.cargarHorarios();
           },
-          error: () => { this.error = 'No se pudieron recargar los horarios.'; this.loading = false; }
+          error: (err) => {
+            this.guardandoHorario = false;
+            if (err?.status === 409 && err?.error?.tipo === 'CRUCE_HORARIO_MATRICULADOS') {
+              this.confirmacion.confirm({
+                header: 'Cruce de horario en alumnos matriculados',
+                message: `${err.error.error} ¿Quieres guardar el cambio de todas formas?`,
+                icon: 'pi pi-exclamation-triangle',
+                acceptLabel: 'Sí, guardar igual',
+                rejectLabel: 'Cancelar',
+                acceptButtonStyleClass: 'p-button-warning',
+                rejectButtonStyleClass: 'p-button-text',
+                accept: () => this.guardarHorario(true)
+              });
+              return;
+            }
+            this.notif.error('' + (err?.error?.error || 'No se pudo actualizar el horario.'));
+          }
         });
-      },
-      error: (err) => this.notif.error('' + (err?.error?.error || 'No se pudo crear el horario.'))
-    });
-  }
-
-  eliminarHorario(horario: any): void {
-    this.confirmacion.confirm({
-      header: 'Eliminar horario',
-      message: `¿Eliminar el bloque de "${horario.nombre_asignatura}" (${horario.dia_semana})?`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => {
-        this.horariosService.eliminarHorario(horario.horario_id).subscribe({
-          next: () => { this.notif.exito('Horario eliminado.'); this.cargarHorarios(); },
-          error: (err) => this.notif.error('' + (err?.error?.error || 'No se pudo eliminar el horario.'))
-        });
+        return;
       }
-    });
-  }
 
-  // ─────────────────── MATRÍCULA ───────────────────────────
+      this.horariosService.crearHorario(payload).subscribe({
+        next: (resp) => {
+          this.guardandoHorario = false;
+          this.notif.exito(resp?.message || 'Horario creado correctamente.');
+          this.cerrarModal();
+          const nuevoId = resp?.horario?.horario_id;
+          this.loading = true;
+          this.horariosService.obtenerHorarios().subscribe({
+            next: (data) => {
+              this.horarios = this.unificarHorariosPorGrupo(data);
+              this.loading = false;
+                const creado = nuevoId ? this.horarios.find((h: any) => h.horario_id === nuevoId) : null;
+                if (creado) {
+                  this.abrirModalMatricula(creado);
+                }
+              },
+              error: () => { this.error = 'No se pudieron recargar los horarios.'; this.loading = false; }
+            });
+        },
+        error: (err) => {
+          this.guardandoHorario = false;
+          this.notif.error('' + (err?.error?.error || 'No se pudo crear el horario.'));
+        }
+      });
+    }
 
-  abrirModalMatricula(horario: any): void {
-    this.horarioMatriculaId = horario.horario_id;
-    this.horarioMatriculaNombre = `${horario.nombre_asignatura} — ${horario.dia_semana} ${horario.hora_inicio?.slice(0,5)}-${horario.hora_fin?.slice(0,5)}`;
-    this.horarioMatriculaTitulacionId = horario.titulacion_id ?? null;
-    this.estudianteAMatricular = null;
-    this.cargarMatriculados();
-    this.mostrarModalMatricula = true;
-  }
+    eliminarHorario(horario: any): void {
+      const diasTexto = horario.dias_grupo || horario.dia_semana;
+      this.confirmacion.confirm({
+        header: 'Eliminar grupo / horario',
+        message: `¿Eliminar el grupo de "${horario.nombre_asignatura}" (${diasTexto})?`,
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Eliminar',
+        rejectLabel: 'Cancelar',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-text',
+        accept: () => {
+          this.horariosService.eliminarHorario(horario.horario_id).subscribe({
+            next: () => { this.notif.exito('Horario eliminado.'); this.cargarHorarios(); },
+            error: (err) => this.notif.error('' + (err?.error?.error || 'No se pudo eliminar el horario.'))
+          });
+        }
+      });
+    }
 
-  cargarMatriculados(): void {
-    if (!this.horarioMatriculaId) return;
-    this.cargandoMatricula = true;
-    this.horariosService.obtenerEstudiantesDeHorario(this.horarioMatriculaId).subscribe({
-      next: (data) => {
-        this.estudiantesMatriculados = data;
-        this.cargandoMatricula = false;
-      },
-      error: (err) => {
-        console.error('Error al cargar matriculados:', err);
-        this.notif.error('No se pudo cargar la lista de estudiantes matriculados.');
-        this.cargandoMatricula = false;
-      }
-    });
-  }
+    // ─────────────────── MATRÍCULA ───────────────────────────
 
-  cerrarModalMatricula(): void {
-    this.mostrarModalMatricula = false;
-    this.horarioMatriculaId = null;
-    this.estudiantesMatriculados = [];
-  }
+    abrirModalMatricula(horario: any): void {
+      this.horarioMatriculaId = horario.horario_id;
+      const diasLabel = horario.dias_grupo || horario.dia_semana;
+      this.horarioMatriculaDiasGrupo = diasLabel;
+      this.horarioMatriculaNombre = `${horario.nombre_asignatura} — ${diasLabel} ${horario.hora_inicio?.slice(0, 5)}-${horario.hora_fin?.slice(0, 5)}`;
+      this.horarioMatriculaTitulacionId = horario.titulacion_id ?? null;
+      this.estudianteAMatricular = null;
+      this.cargarMatriculados();
+      this.mostrarModalMatricula = true;
+    }
 
-  matricularEstudianteSeleccionado(): void {
-    if (!this.horarioMatriculaId || !this.estudianteAMatricular) {
+    cargarMatriculados(): void {
+      if(!this.horarioMatriculaId) return;
+      this.cargandoMatricula = true;
+      this.horariosService.obtenerEstudiantesDeHorario(this.horarioMatriculaId).subscribe({
+        next: (data) => {
+          this.estudiantesMatriculados = data;
+          this.cargandoMatricula = false;
+        },
+        error: (err) => {
+          console.error('Error al cargar matriculados:', err);
+          this.notif.error('No se pudo cargar la lista de estudiantes matriculados.');
+          this.cargandoMatricula = false;
+        }
+      });
+    }
+
+    cerrarModalMatricula(): void {
+      this.mostrarModalMatricula = false;
+      this.horarioMatriculaId = null;
+      this.estudiantesMatriculados = [];
+    }
+
+    matricularEstudianteSeleccionado(): void {
+      if(!this.horarioMatriculaId || !this.estudianteAMatricular) {
       this.notif.advertencia('Selecciona un estudiante para matricular.');
       return;
     }
@@ -352,6 +540,20 @@ export class GestionHorariosComponent implements OnInit {
           },
           error: (err) => this.notif.error(err?.error?.error || 'No se pudo retirar al estudiante.')
         });
+      }
+    });
+  }
+
+  cambiarEstadoAcademico(estudiante: any, nuevoEstado: string): void {
+    if (!this.horarioMatriculaId || !nuevoEstado) return;
+    this.horariosService.actualizarEstadoAcademico(this.horarioMatriculaId, estudiante.estudiante_id, nuevoEstado, estudiante.nota_final).subscribe({
+      next: (res) => {
+        estudiante.estado_academico = nuevoEstado;
+        this.notif.exito(res?.mensaje || `Estado académico actualizado a ${nuevoEstado}.`);
+      },
+      error: (err) => {
+        this.notif.error(err?.error?.error || 'No se pudo actualizar el estado académico.');
+        this.cargarMatriculados();
       }
     });
   }

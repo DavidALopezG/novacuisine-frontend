@@ -75,18 +75,26 @@
         <td>{{ receta.autor }}</td>
         <td class="actions-cell">
           <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-rounded"
-            pTooltip="Editar datos básicos" tooltipPosition="top" (click)="editarReceta(receta)"></button>
+            [disabled]="!puedeModificarReceta(receta)"
+            [pTooltip]="puedeModificarReceta(receta) ? 'Editar datos básicos' : 'Solo el autor o el administrador puede editar esta receta'"
+            tooltipPosition="top" (click)="editarReceta(receta)"></button>
           <button pButton type="button" icon="pi pi-sliders-h" class="p-button-text p-button-rounded"
-            pTooltip="Gestionar ingredientes (nueva versión)" tooltipPosition="top" (click)="abrirModalIngredientes(receta)"></button>
+            [disabled]="!puedeModificarReceta(receta)"
+            [pTooltip]="puedeModificarReceta(receta) ? 'Gestionar ingredientes (nueva versión)' : 'Solo el autor o el administrador puede crear versiones'"
+            tooltipPosition="top" (click)="abrirModalIngredientes(receta)"></button>
           <button *ngIf="receta.estado_version === 'BORRADOR'" pButton type="button" icon="pi pi-check" class="p-button-text p-button-rounded p-button-success"
-            pTooltip="Aprobar versión" tooltipPosition="top" (click)="aprobarVersionReceta(receta)"></button>
+            [disabled]="!puedeModificarReceta(receta)"
+            [pTooltip]="puedeModificarReceta(receta) ? 'Aprobar versión' : 'Solo el autor o el administrador puede aprobar'"
+            tooltipPosition="top" (click)="aprobarVersionReceta(receta)"></button>
           <button pButton type="button" icon="pi pi-user-plus" class="p-button-text p-button-rounded"
             pTooltip="Asignar a estudiante" tooltipPosition="top" (click)="abrirModalAsignar(receta)"></button>
           <button pButton type="button" [icon]="imprimiendoId === receta.receta_id ? 'pi pi-spin pi-spinner' : 'pi pi-print'"
             class="p-button-text p-button-rounded" [disabled]="imprimiendoId === receta.receta_id"
             pTooltip="Imprimir ficha técnica (PDF)" tooltipPosition="top" (click)="imprimirReceta(receta)"></button>
           <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger"
-            pTooltip="Eliminar" tooltipPosition="top" (click)="eliminarReceta(receta)"></button>
+            [disabled]="!puedeModificarReceta(receta)"
+            [pTooltip]="puedeModificarReceta(receta) ? 'Eliminar' : 'Solo el autor o el administrador puede eliminar'"
+            tooltipPosition="top" (click)="eliminarReceta(receta)"></button>
         </td>
       </tr>
     </ng-template>
@@ -129,7 +137,7 @@
         <p-inputnumber [(ngModel)]="formReceta.tiempo_prep_min" [min]="0" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
       </div>
 
-      <div class="form-field tw-col-span-2">
+      <div class="form-field" [class.tw-col-span-2]="modoEdicion">
         <label>Asignatura</label>
         <p-select
           [options]="asignaturaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
@@ -139,6 +147,11 @@
           styleClass="tw-w-full"
           appendTo="body">
         </p-select>
+      </div>
+
+      <div class="form-field" *ngIf="!modoEdicion">
+        <label>Precio de venta sugerido ($)</label>
+        <p-inputnumber [(ngModel)]="formReceta.precio_venta_sugerido" [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
       </div>
     </div>
 
@@ -239,6 +252,11 @@
       Versión actual: {{ numeroVersionActual || 'N/A' }}. Guardar creará la versión
       {{ numeroVersionActual ? (numeroVersionActual + ' → siguiente') : '1.0' }}, en estado BORRADOR hasta que la apruebes.
     </p>
+
+    <div class="form-field tw-mb-3">
+      <label>Precio de venta sugerido ($)</label>
+      <p-inputnumber [(ngModel)]="precioVentaActual" [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
+    </div>
 
     <ul class="lista-ingredientes" *ngIf="ingredientesVersion.length > 0">
       <li *ngFor="let ing of ingredientesVersion; let i = index">

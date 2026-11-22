@@ -1,106 +1,400 @@
-<div class="titulaciones-container">
+<div class="tw-p-3 sm:tw-p-6 tw-max-w-7xl tw-mx-auto">
+  <!-- Cabecera -->
+  <div class="tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-center sm:tw-justify-between tw-gap-3 tw-mb-6">
+    <div>
+      <h1 class="tw-text-xl sm:tw-text-2xl tw-font-bold tw-text-gray-900">Titulaciones y Malla Curricular por Niveles</h1>
+      <p class="tw-text-sm tw-text-gray-500">
+        Gestiona en un solo lugar las titulaciones, su duración en meses y sus asignaturas estructuradas por niveles de prelación.
+      </p>
+    </div>
+    <button
+      pButton
+      type="button"
+      icon="pi pi-plus"
+      label="Nueva Titulación + Malla"
+      (click)="abrirModalNuevaTitulacion()"
+    ></button>
+  </div>
 
-  <!-- Barra superior estandarizada -->
-  <p-toolbar styleClass="nova-toolbar tw-mb-5">
-    <ng-template pTemplate="start">
-      <div class="tw-flex tw-items-center tw-gap-3">
-        <i class="pi pi-verified nova-toolbar-icon"></i>
-        <div>
-          <h2 class="nova-toolbar-title">Titulaciones</h2>
-          <p class="nova-toolbar-subtitle">Catálogo de titulaciones y certificaciones ofertadas.</p>
-        </div>
-      </div>
-    </ng-template>
-    <ng-template pTemplate="end">
-      <p-button label="Nueva Titulación" icon="pi pi-plus" (onClick)="abrirModalNueva()"></p-button>
-    </ng-template>
-  </p-toolbar>
+  <app-spinner *ngIf="loading" message="Cargando titulaciones y malla curricular..."></app-spinner>
 
-  <app-spinner [visible]="loading"></app-spinner>
   <p-message *ngIf="error" severity="error" [text]="error" styleClass="tw-w-full tw-mb-4"></p-message>
 
-  <!-- Tabla de titulaciones -->
-  <p-table
-    *ngIf="!loading && !error"
-    [value]="titulaciones"
-    [paginator]="titulaciones.length > 10"
-    [rows]="10"
-    styleClass="p-datatable-sm nova-table"
-    responsiveLayout="scroll">
+  <div *ngIf="!loading && !error" class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 tw-gap-6">
+    <!-- ═════════════════════════════════════════════════════════════
+         COLUMNA IZQUIERDA: LISTA DE TITULACIONES / PROGRAMAS
+         ═════════════════════════════════════════════════════════════ -->
+    <div class="lg:tw-col-span-4 tw-flex tw-flex-col tw-gap-3">
+      <div class="tw-text-xs tw-font-bold tw-uppercase tw-tracking-wider tw-text-gray-500 tw-px-1">
+        Programas Registrados ({{ titulaciones.length }})
+      </div>
 
-    <ng-template pTemplate="header">
-      <tr>
-        <th>ID</th>
-        <th>Nombre de la Titulación</th>
-        <th>Tipo</th>
-        <th>Duración</th>
-        <th class="tw-text-right">Acciones</th>
-      </tr>
-    </ng-template>
+      <div
+        *ngFor="let t of titulaciones"
+        (click)="seleccionarTitulacion(t)"
+        class="tw-cursor-pointer tw-p-4 tw-rounded-xl tw-border tw-transition tw-flex tw-flex-col tw-gap-2"
+        [ngClass]="titulacionActiva?.titulacion_id === t.titulacion_id
+          ? 'tw-bg-amber-50 tw-border-amber-600 tw-shadow-sm'
+          : 'tw-bg-white tw-border-gray-200 hover:tw-border-gray-300'"
+      >
+        <div class="tw-flex tw-items-start tw-justify-between tw-gap-2">
+          <div>
+            <h3 class="tw-font-bold tw-text-gray-900 tw-text-base">{{ t.nombre_titulacion }}</h3>
+            <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mt-1">
+              <p-tag
+                [value]="t.tipo || 'Titulación'"
+                [severity]="t.tipo === 'Certificación' ? 'info' : 'warn'"
+              ></p-tag>
+              <span class="tw-text-xs tw-text-gray-600">
+                <i class="pi pi-calendar tw-text-xs"></i>
+                {{ t.duracion_meses ? t.duracion_meses + ' meses' : 'Sin duración' }}
+              </span>
+              <span class="tw-text-xs tw-font-semibold tw-text-gray-700">
+                · {{ contarAsignaturasDeTitulacion(t.titulacion_id) }} asignatura(s)
+              </span>
+            </div>
+          </div>
 
-    <ng-template pTemplate="body" let-t>
-      <tr>
-        <td>{{ t.titulacion_id }}</td>
-        <td class="titulacion-name">{{ t.nombre_titulacion }}</td>
-        <td><p-tag [severity]="t.tipo === 'Certificación' ? 'info' : 'success'" [value]="t.tipo || 'Sin definir'"></p-tag></td>
-        <td>{{ t.duracion_meses ? t.duracion_meses + ' meses' : '—' }}</td>
-        <td class="actions-cell">
-          <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-rounded"
-            pTooltip="Editar" tooltipPosition="top" (click)="editarTitulacion(t)"></button>
-          <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger"
-            pTooltip="Eliminar" tooltipPosition="top" (click)="eliminarTitulacion(t)"></button>
-        </td>
-      </tr>
-    </ng-template>
+          <div class="tw-flex tw-items-center tw-gap-1" (click)="$event.stopPropagation()">
+            <button
+              pButton
+              type="button"
+              icon="pi pi-pencil"
+              class="p-button-text p-button-rounded p-button-sm"
+              pTooltip="Editar titulación"
+              (click)="editarTitulacion(t)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              icon="pi pi-trash"
+              class="p-button-text p-button-rounded p-button-danger p-button-sm"
+              pTooltip="Eliminar titulación"
+              (click)="eliminarTitulacion(t)"
+            ></button>
+          </div>
+        </div>
+      </div>
 
-    <ng-template pTemplate="emptymessage">
-      <tr>
-        <td colspan="5" class="empty-state">
-          <i class="pi pi-inbox"></i>
-          No hay titulaciones registradas todavía.
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
-
-  <!-- ============================================================
-       MODAL: Crear / Editar titulación
-       ============================================================ -->
-  <p-dialog
-    [(visible)]="mostrarModal"
-    [modal]="true"
-    [style]="{ width: '440px' }"
-    [breakpoints]="{ '960px': '90vw' }"
-    [header]="modoEdicion ? 'Editar Titulación' : 'Nueva Titulación'"
-    (onHide)="cerrarModal()">
-
-    <div class="form-field">
-      <label>Nombre</label>
-      <input type="text" pInputText [(ngModel)]="nombreTitulacion" placeholder="Ej: Alta Pastelería" class="tw-w-full">
+      <div *ngIf="titulaciones.length === 0" class="tw-bg-white tw-border tw-rounded-xl tw-p-6 tw-text-center tw-text-gray-500 tw-text-sm">
+        No hay titulaciones registradas todavía. Crea la primera con su malla curricular.
+      </div>
     </div>
 
-    <div class="form-field">
-      <label>Tipo</label>
+    <!-- ═════════════════════════════════════════════════════════════
+         COLUMNA DERECHA: MALLA CURRICULAR POR NIVELES DE LA TITULACIÓN
+         ═════════════════════════════════════════════════════════════ -->
+    <div class="lg:tw-col-span-8">
+      <div *ngIf="titulacionActiva" class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-6 tw-shadow-sm">
+        <div class="tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-center sm:tw-justify-between tw-gap-3 tw-pb-4 tw-border-b tw-border-gray-200">
+          <div>
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <h2 class="tw-text-xl tw-font-bold tw-text-gray-900">{{ titulacionActiva.nombre_titulacion }}</h2>
+              <p-tag [value]="titulacionActiva.tipo || 'Titulación'" severity="warn"></p-tag>
+            </div>
+            <p class="tw-text-xs tw-text-gray-500 tw-mt-1">
+              Duración del programa y tope máximo de cuotas en Cobros:
+              <strong>{{ titulacionActiva.duracion_meses || 12 }} meses</strong> ·
+              Prelación activa: un estudiante no puede matricularse en el Nivel N si no ha aprobado el Nivel N-1.
+            </p>
+          </div>
+
+          <button
+            pButton
+            type="button"
+            icon="pi pi-plus"
+            label="Agregar Asignatura"
+            severity="secondary"
+            (click)="abrirModalNuevaAsignatura()"
+          ></button>
+        </div>
+
+        <!-- Bloques por Nivel Secuencial -->
+        <div class="tw-flex tw-flex-col tw-gap-5 tw-mt-5">
+          <div
+            *ngFor="let bloque of nivelesConAsignaturasActiva"
+            class="tw-border tw-border-gray-200 tw-rounded-xl tw-overflow-hidden"
+          >
+            <!-- Cabecera del Nivel -->
+            <div class="tw-bg-gray-50 tw-px-4 tw-py-3 tw-border-b tw-border-gray-200 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+              <div class="tw-flex tw-items-center tw-gap-2">
+                <span class="tw-inline-flex tw-items-center tw-justify-center tw-w-7 tw-h-7 tw-rounded-full tw-bg-gray-900 tw-text-white tw-font-bold tw-text-xs">
+                  {{ bloque.orden }}
+                </span>
+                <div>
+                  <span class="tw-font-bold tw-text-gray-900 tw-text-sm">Nivel {{ bloque.orden }}: {{ bloque.valor }}</span>
+                  <span *ngIf="bloque.orden === 1" class="tw-ml-2 tw-text-xs tw-text-green-700 tw-bg-green-50 tw-px-2 tw-py-0.5 tw-rounded-full">
+                    ✓ Nivel Inicial (ingreso directo)
+                  </span>
+                  <span *ngIf="bloque.orden > 1" class="tw-ml-2 tw-text-xs tw-text-amber-800 tw-bg-amber-100 tw-px-2 tw-py-0.5 tw-rounded-full">
+                    🔒 Exige aprobar Nivel {{ bloque.orden - 1 }}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                pButton
+                type="button"
+                icon="pi pi-plus"
+                [label]="'Agregar a ' + bloque.valor"
+                class="p-button-text p-button-sm"
+                (click)="abrirModalNuevaAsignatura(bloque.valor)"
+              ></button>
+            </div>
+
+            <!-- Lista de asignaturas del nivel -->
+            <div class="tw-divide-y tw-divide-gray-100">
+              <div
+                *ngFor="let a of bloque.asignaturas"
+                class="tw-px-4 tw-py-3 tw-flex tw-items-center tw-justify-between tw-gap-3 hover:tw-bg-gray-50"
+              >
+                <div class="tw-flex tw-flex-col">
+                  <div class="tw-flex tw-items-center tw-gap-2">
+                    <span class="tw-font-semibold tw-text-gray-900 tw-text-sm">{{ a.nombre_asignatura }}</span>
+                    <p-tag
+                      [value]="a.es_electiva ? 'Electiva' : 'Obligatoria'"
+                      [severity]="a.es_electiva ? 'secondary' : 'success'"
+                    ></p-tag>
+                  </div>
+                  <span *ngIf="a.prerrequisito_nombre" class="tw-text-xs tw-text-amber-700 tw-mt-0.5">
+                    ↳ Prerrequisito específico: <strong>{{ a.prerrequisito_nombre }}</strong>
+                  </span>
+                </div>
+
+                <div class="tw-flex tw-items-center tw-gap-1">
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-pencil"
+                    class="p-button-text p-button-rounded p-button-sm"
+                    pTooltip="Editar asignatura"
+                    (click)="editarAsignatura(a)"
+                  ></button>
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-trash"
+                    class="p-button-text p-button-rounded p-button-danger p-button-sm"
+                    pTooltip="Eliminar asignatura"
+                    (click)="eliminarAsignatura(a)"
+                  ></button>
+                </div>
+              </div>
+
+              <div *ngIf="bloque.asignaturas.length === 0" class="tw-px-4 tw-py-4 tw-text-xs tw-text-gray-400 tw-italic">
+                No hay asignaturas registradas en este nivel para {{ titulacionActiva.nombre_titulacion }}.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MODAL 1: CREAR / EDITAR TITULACIÓN (+ MALLA INICIAL POR NIVELES)
+     ═══════════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [(visible)]="mostrarModalTitulacion"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: modoEdicionTitulacion ? '480px' : '680px', maxWidth: '96vw' }"
+  [header]="modoEdicionTitulacion ? 'Editar Titulación' : 'Nueva Titulación y Malla Curricular por Niveles'"
+>
+  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
+    <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-3">
+      <div class="sm:tw-col-span-6 tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-medium">Nombre de la Titulación *</label>
+        <input
+          pInputText
+          [(ngModel)]="nombreTitulacion"
+          placeholder="Ej: Gastronomía y Alta Cocina"
+          maxlength="120"
+          class="tw-w-full"
+        />
+      </div>
+
+      <div class="sm:tw-col-span-3 tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-medium">Tipo *</label>
+        <p-select
+          [options]="tipoOptions"
+          [(ngModel)]="tipoTitulacion"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          styleClass="tw-w-full"
+        ></p-select>
+      </div>
+
+      <div class="sm:tw-col-span-3 tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-medium">Duración (meses) *</label>
+        <p-inputNumber
+          [(ngModel)]="duracionMeses"
+          [min]="1"
+          [max]="120"
+          [useGrouping]="false"
+          placeholder="Ej: 12"
+          styleClass="tw-w-full"
+        ></p-inputNumber>
+      </div>
+    </div>
+    <small class="tw-text-xs tw-text-gray-500 -tw-mt-2">
+      La duración en meses define también el límite máximo de cuotas mensuales a diferir en el módulo de Cobros.
+    </small>
+
+    <!-- Sección para agregar las asignaturas por niveles al crear la titulación -->
+    <div *ngIf="!modoEdicionTitulacion" class="tw-border tw-border-gray-200 tw-rounded-xl tw-p-4 tw-bg-gray-50">
+      <div class="tw-font-bold tw-text-sm tw-text-gray-900 tw-mb-1">
+        Asignaturas de la Malla Curricular por Niveles *
+      </div>
+      <p class="tw-text-xs tw-text-gray-500 tw-mb-3">
+        Ingresa las materias que conforman esta titulación indicando a qué nivel pertenecen (Nivel 1, Nivel 2, etc.).
+      </p>
+
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-2 tw-items-end">
+        <div class="sm:tw-col-span-5 tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold">Nombre de la asignatura</label>
+          <input
+            pInputText
+            [(ngModel)]="nuevaMateriaBorrador.nombre_asignatura"
+            placeholder="Ej: Técnicas Básicas de Cocina"
+            maxlength="120"
+            class="tw-w-full"
+            (keyup.enter)="agregarMateriaAlBorrador()"
+          />
+        </div>
+
+        <div class="sm:tw-col-span-4 tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold">Nivel del Pensum</label>
+          <p-select
+            [options]="nivelOptions"
+            [(ngModel)]="nuevaMateriaBorrador.nivel"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            styleClass="tw-w-full"
+          ></p-select>
+        </div>
+
+        <div class="sm:tw-col-span-3 tw-flex tw-items-center tw-justify-between tw-gap-2">
+          <div class="tw-flex tw-items-center tw-gap-1">
+            <p-checkbox [(ngModel)]="nuevaMateriaBorrador.es_electiva" [binary]="true" inputId="chkElecNew"></p-checkbox>
+            <label for="chkElecNew" class="tw-text-xs">Electiva</label>
+          </div>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-plus"
+            label="Añadir"
+            size="small"
+            (click)="agregarMateriaAlBorrador()"
+          ></button>
+        </div>
+      </div>
+
+      <!-- Lista de materias añadidas al borrador -->
+      <div *ngIf="borradorAsignaturas.length > 0" class="tw-mt-3 tw-bg-white tw-border tw-rounded-lg tw-divide-y tw-max-h-48 tw-overflow-y-auto">
+        <div
+          *ngFor="let item of borradorAsignaturas; let idx = index"
+          class="tw-px-3 tw-py-2 tw-flex tw-items-center tw-justify-between tw-text-xs"
+        >
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <span class="tw-font-bold tw-text-amber-800">Nivel {{ item.nivel_orden }} ({{ item.nivel }}):</span>
+            <span class="tw-font-medium tw-text-gray-900">{{ item.nombre_asignatura }}</span>
+            <span *ngIf="item.es_electiva" class="tw-text-gray-500">(Electiva)</span>
+          </div>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-times"
+            class="p-button-text p-button-danger p-button-sm"
+            (click)="quitarMateriaDelBorrador(idx)"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="mostrarModalTitulacion = false"></button>
+    <button
+      pButton
+      type="button"
+      [label]="modoEdicionTitulacion ? 'Guardar Cambios' : 'Crear Titulación y Malla'"
+      icon="pi pi-check"
+      [loading]="guardandoTitulacion"
+      (click)="guardarTitulacion()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MODAL 2: CREAR / EDITAR ASIGNATURA EN LA MALLA
+     ═══════════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [(visible)]="mostrarModalAsignatura"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '480px', maxWidth: '95vw' }"
+  [header]="modoEdicionAsignatura ? 'Editar Asignatura de la Malla' : 'Nueva Asignatura — ' + (titulacionActiva?.nombre_titulacion || '')"
+>
+  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">Nombre de la Asignatura *</label>
+      <input
+        pInputText
+        [(ngModel)]="formAsignatura.nombre_asignatura"
+        placeholder="Ej: Pastelería Francesa II"
+        maxlength="120"
+        class="tw-w-full"
+      />
+    </div>
+
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">Nivel del Pensum *</label>
       <p-select
-        [options]="tipoOptions"
-        [(ngModel)]="tipoTitulacion"
+        [options]="nivelOptions"
+        [(ngModel)]="formAsignatura.nivel"
         optionLabel="label"
         optionValue="value"
+        appendTo="body"
         styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
+      ></p-select>
     </div>
 
-    <div class="form-field">
-      <label>Duración (meses)</label>
-      <p-inputnumber [(ngModel)]="duracionMeses" [min]="1" placeholder="Ej: 12" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">Asignatura Prerrequisito Específico (opcional)</label>
+      <p-select
+        [options]="prerrequisitosDisponiblesOptions"
+        [(ngModel)]="formAsignatura.prerrequisito_id"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        styleClass="tw-w-full"
+      ></p-select>
+      <small class="tw-text-xs tw-text-gray-500">
+        Además de exigir aprobar el nivel anterior, puedes requerir una materia específica de nivel inferior.
+      </small>
     </div>
 
-    <ng-template pTemplate="footer">
-      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
-      <button pButton type="button" label="Guardar" icon="pi pi-check" (click)="guardarTitulacion()"></button>
-    </ng-template>
-  </p-dialog>
+    <div class="tw-flex tw-items-center tw-gap-2">
+      <p-checkbox [(ngModel)]="formAsignatura.es_electiva" [binary]="true" inputId="chkElecModal"></p-checkbox>
+      <label for="chkElecModal" class="tw-text-sm">Asignatura electiva (no bloquea el paso al siguiente nivel)</label>
+    </div>
+  </div>
 
-  <p-confirmDialog [style]="{ width: '420px' }" [closable]="false"></p-confirmDialog>
-</div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="mostrarModalAsignatura = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Guardar Asignatura"
+      icon="pi pi-check"
+      [loading]="guardandoAsignatura"
+      (click)="guardarAsignatura()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog></p-confirmDialog>

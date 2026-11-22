@@ -64,11 +64,14 @@ export class EstudiantesComponent implements OnInit {
   // Modales
   mostrarModalDetalle = false;
   mostrarModalNuevoEstudiante = false;
+  editandoEstudiante = false;
+  estudianteEditandoId: string | null = null;
+  guardandoEstudiante = false;
   mostrarModalAsignarReceta = false;
   recetaSeleccionadaId: number | null = null;
   asignandoReceta = false;
 
-  // Formulario Nuevo Estudiante
+  // Formulario Nuevo / Editar Estudiante
   nuevoEstudiante = {
     codigo_estudiante: '',
     nombre: '',
@@ -76,7 +79,8 @@ export class EstudiantesComponent implements OnInit {
     email: '',
     titulacion_id: null as number | null,
     cedula: '',
-    fecha_nacimiento: '' // yyyy-mm-dd, viene de un <input type="date">
+    fecha_nacimiento: '', // yyyy-mm-dd, viene de un <input type="date">
+    contrasena: ''
   };
 
   // Foto tipo carnet (requisito institucional de inscripción)
@@ -158,9 +162,11 @@ export class EstudiantesComponent implements OnInit {
     if (!this.filtro) return this.listaEstudiantes;
     const busqueda = this.filtro.toLowerCase();
     return this.listaEstudiantes.filter(e =>
-      e.nombre.toLowerCase().includes(busqueda) ||
-      e.apellido.toLowerCase().includes(busqueda) ||
-      e.codigo_estudiante.toLowerCase().includes(busqueda)
+      e.nombre?.toLowerCase().includes(busqueda) ||
+      e.apellido?.toLowerCase().includes(busqueda) ||
+      e.codigo_estudiante?.toLowerCase().includes(busqueda) ||
+      String(e.cedula || e.estudiante_id || '').toLowerCase().includes(busqueda) ||
+      e.email?.toLowerCase().includes(busqueda)
     );
   }
 
@@ -221,18 +227,82 @@ export class EstudiantesComponent implements OnInit {
   // --- ACCIONES DE ADMINISTRADOR ---
 
   abrirModalNuevoEstudiante(): void {
+    this.editandoEstudiante = false;
+    this.estudianteEditandoId = null;
+    this.nuevoEstudiante = {
+      codigo_estudiante: '',
+      nombre: '',
+      apellido: '',
+      email: '',
+      titulacion_id: null,
+      cedula: '',
+      fecha_nacimiento: '',
+      contrasena: ''
+    };
+    this.mostrarModalNuevoEstudiante = true;
+  }
+
+  abrirModalEditarEstudiante(est: any): void {
+    this.editandoEstudiante = true;
+    this.estudianteEditandoId = String(est.estudiante_id);
+    const fechaIso = est.fecha_nacimiento ? String(est.fecha_nacimiento).slice(0, 10) : '';
+    this.nuevoEstudiante = {
+      codigo_estudiante: est.codigo_estudiante || '',
+      nombre: est.nombre || '',
+      apellido: est.apellido || '',
+      email: est.email || '',
+      titulacion_id: est.titulacion_id ?? null,
+      cedula: est.cedula || String(est.estudiante_id || ''),
+      fecha_nacimiento: fechaIso,
+      contrasena: ''
+    };
     this.mostrarModalNuevoEstudiante = true;
   }
 
   crearEstudiante(): void {
-    if (!this.nuevoEstudiante.nombre || !this.nuevoEstudiante.codigo_estudiante) {
-      this.notif.advertencia('Por favor complete los campos obligatorios');
+    if (this.guardandoEstudiante) return;
+
+    if (!this.nuevoEstudiante.nombre?.trim() || !this.nuevoEstudiante.apellido?.trim() ||
+        !this.nuevoEstudiante.email?.trim() || !this.nuevoEstudiante.titulacion_id ||
+        !this.nuevoEstudiante.cedula?.trim()) {
+      this.notif.advertencia('Completa los campos obligatorios: Cédula, Nombre, Apellido, Email y Titulación.');
       return;
     }
 
-    this.estudiantesService.createEstudiante(this.nuevoEstudiante).subscribe({
+    if (this.editandoEstudiante && !this.nuevoEstudiante.codigo_estudiante?.trim()) {
+      this.notif.advertencia('El código de estudiante es obligatorio.');
+      return;
+    }
+
+    this.guardandoEstudiante = true;
+
+    if (this.editandoEstudiante && this.estudianteEditandoId) {
+      this.estudiantesService.actualizarEstudiante(this.estudianteEditandoId, this.nuevoEstudiante).subscribe({
+        next: () => {
+          this.guardandoEstudiante = false;
+          this.notif.exito('Estudiante actualizado correctamente');
+          if (this.fotoSeleccionada) {
+            this.subirFotoTrasCrear(this.estudianteEditandoId!);
+          } else {
+            this.cargarEstudiantes();
+            this.cerrarModal();
+          }
+        },
+        error: (err) => {
+          this.guardandoEstudiante = false;
+          this.notif.error(err?.error?.error || 'No se pudo actualizar el estudiante');
+        }
+      });
+      return;
+    }
+
+    this.estudiantesService.createEstudiante({
+      ...this.nuevoEstudiante,
+      usuario_id: this.nuevoEstudiante.cedula.trim()
+    }).subscribe({
       next: (res) => {
-        this.notif.exito('Estudiante registrado exitosamente');
+        this.guardandoEstudiante = false;
+        this.notif.exito(res?.message || 'Estudiante registrado exitosamente');
         const nuevoId = res?.estudiante?.estudiante_id;
         if (nuevoId && this.fotoSeleccionada) {
           this.subirFotoTrasCrear(nuevoId);
@@ -241,7 +311,33 @@ export class EstudiantesComponent implements OnInit {
           this.cerrarModal();
         }
       },
-      error: (err) => this.notif.error(err?.error?.error || err?.error?.message || 'Error al crear estudiante')
+      error: (err) => {
+        this.guardandoEstudiante = false;
+        this.notif.error(err?.error?.error || err?.error?.message || 'Error al crear estudiante');
+      }
+    });
+  }
+
+  confirmarEliminarEstudiante(est: any): void {
+    this.confirmacion.confirm({
+      header: 'Eliminar Estudiante',
+      message: `¿Seguro que deseas eliminar el registro de ${est.nombre} ${est.apellido}? Si tiene cobros, matrículas o recetas vinculadas, el sistema impedirá el borrado.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Sí, eliminar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.estudiantesService.eliminarEstudiante(est.estudiante_id).subscribe({
+          next: (res) => {
+            this.notif.exito(res?.message || 'Estudiante eliminado correctamente.');
+            this.cargarEstudiantes();
+          },
+          error: (err) => {
+            this.notif.error(err?.error?.error || 'No se pudo eliminar el estudiante.');
+          }
+        });
+      }
     });
   }
 
@@ -252,7 +348,7 @@ export class EstudiantesComponent implements OnInit {
     }
   }
 
-  private subirFotoTrasCrear(estudianteId: number): void {
+  private subirFotoTrasCrear(estudianteId: string | number): void {
     this.subiendoFoto = true;
     this.estudiantesService.subirFoto(estudianteId, this.fotoSeleccionada!).subscribe({
       next: () => {
@@ -328,6 +424,8 @@ export class EstudiantesComponent implements OnInit {
   cerrarModal(): void {
     this.mostrarModalDetalle = false;
     this.mostrarModalNuevoEstudiante = false;
+    this.editandoEstudiante = false;
+    this.estudianteEditandoId = null;
     this.estudianteSeleccionado = null;
     this.recetasDelEstudiante = [];
     this.fotoSeleccionada = null;
@@ -338,7 +436,8 @@ export class EstudiantesComponent implements OnInit {
       email: '',
       titulacion_id: null,
       cedula: '',
-      fecha_nacimiento: ''
+      fecha_nacimiento: '',
+      contrasena: ''
     };
   }
 }

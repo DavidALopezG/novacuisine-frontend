@@ -107,4 +107,22 @@
       opacity: 1;
     }
   }
+
+  @media (max-width: 640px) {
+    .content {
+      padding: 1.25rem;
+    }
+    .logo {
+      width: 120px;
+    }
+    .titulo {
+      font-size: 2rem;
+    }
+    .eslogan {
+      font-size: 1.05rem;
+    }
+    .descripcion {
+      font-size: 0.92rem;
+    }
+  }
   

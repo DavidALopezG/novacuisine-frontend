@@ -56,6 +56,7 @@ export class UsuariosComponent implements OnInit {
   mostrarForm = false;
   editando = false;
   usuarioSeleccionadoId: string | null = null;
+  rolOriginalEdicion: number | null = null;
 
   loading = false;
   error: string | null = null;
@@ -69,6 +70,14 @@ export class UsuariosComponent implements OnInit {
     { label: 'Profesor', value: 2 },
     { label: 'Estudiante', value: 3 }
   ];
+
+  get rolOptionsDisponibles() {
+    if (!this.editando) return this.rolOptions;
+    if (this.rolOriginalEdicion === 3) {
+      return [{ label: 'Estudiante', value: 3 }];
+    }
+    return this.rolOptions.filter(r => r.value !== 3);
+  }
 
   filtroRolOptions = [
     { label: 'Todos los roles', value: 'Todos' },
@@ -151,6 +160,7 @@ export class UsuariosComponent implements OnInit {
   abrirModalNuevoUsuario() {
     this.editando = false;
     this.usuarioSeleccionadoId = null;
+    this.rolOriginalEdicion = null;
     this.usuarioForm.reset({ rol_id: 1, activo: true });
     this.mostrarForm = true;
   }
@@ -159,6 +169,7 @@ export class UsuariosComponent implements OnInit {
     this.mostrarForm = true;
     this.editando = true;
     this.usuarioSeleccionadoId = usuario.usuario_id;
+    this.rolOriginalEdicion = Number(usuario.rol_id);
 
     this.usuarioForm.patchValue({
       usuario_id: usuario.usuario_id,
@@ -176,12 +187,32 @@ export class UsuariosComponent implements OnInit {
     return pwd.length >= 8 && /[A-Za-z]/.test(pwd) && /\d/.test(pwd);
   }
 
+  private cedulaEcuatorianaValida(cedula: string): boolean {
+    if (!/^\d{10}$/.test(cedula)) return false;
+    const prov = parseInt(cedula.slice(0, 2), 10);
+    if (!((prov >= 1 && prov <= 24) || prov === 30)) return false;
+    const coef = [2, 1, 2, 1, 2, 1, 2, 1, 2];
+    let suma = 0;
+    for (let i = 0; i < 9; i++) {
+      let p = parseInt(cedula[i], 10) * coef[i];
+      if (p >= 10) p -= 9;
+      suma += p;
+    }
+    const verificador = (10 - (suma % 10)) % 10;
+    return verificador === parseInt(cedula[9], 10);
+  }
+
   guardarUsuario() {
     if (this.guardando) return; // evita doble clic
 
     if (!this.usuarioForm.valid) {
       this.usuarioForm.markAllAsTouched();
       this.notif.advertencia('Revisa los campos: la cédula debe tener 10 dígitos, el correo ser válido y el nombre tener al menos 3 caracteres.');
+      return;
+    }
+
+    if (!this.editando && !this.cedulaEcuatorianaValida(String(this.usuarioForm.value.usuario_id).trim())) {
+      this.notif.advertencia('La cédula ingresada no es una cédula ecuatoriana válida.');
       return;
     }
 

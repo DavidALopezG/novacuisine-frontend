@@ -30,7 +30,7 @@ import { NotificacionService } from '../../../../services/notificacion/notificac
     </div>
 
     <ng-container *ngIf="activo">
-      <div class="tw-grid tw-grid-cols-2 tw-gap-3">
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-3">
         <div class="tw-flex tw-flex-col tw-gap-1">
           <label class="tw-text-sm tw-font-medium">Tipo</label>
           <p-select [options]="tipos" [(ngModel)]="tipo" optionLabel="label" optionValue="value" styleClass="tw-w-full" appendTo="body"></p-select>

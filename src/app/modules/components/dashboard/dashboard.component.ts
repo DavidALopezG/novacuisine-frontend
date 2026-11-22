@@ -1,31 +1,44 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router'; // Necesario para la navegación y el router-outlet
-import { AuthService } from '../../../services/auth.service'; // Asumiendo que tienes un AuthService
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
     CommonModule,
-    RouterModule, // Importante para que <router-outlet> y routerLink funcionen
+    RouterModule,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-
-// ... (imports previos)
-
 export class DashboardComponent implements OnInit {
   userRole: number | null = null; 
   nombreCompleto: string = '';
   inicial: string = 'U';
   rolNombre: string = 'Usuario';
+  menuAbierto: boolean = false;
 
   constructor(
     private authService: AuthService,
     private router: Router
-  ) {}
+  ) {
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.menuAbierto = false;
+      });
+  }
+
+  toggleMenu(): void {
+    this.menuAbierto = !this.menuAbierto;
+  }
+
+  cerrarMenu(): void {
+    this.menuAbierto = false;
+  }
 
   ngOnInit(): void {
     this.userRole = this.authService.getRoleFromToken();

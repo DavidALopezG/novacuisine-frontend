@@ -29,6 +29,24 @@
   color: var(--nova-black);
 }
 
+.dias-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dia-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(184, 134, 11, 0.12);
+  color: #8a6405;
+  border: 1px solid rgba(184, 134, 11, 0.28);
+}
+
 .actions-cell {
   display: flex;
   justify-content: flex-end;

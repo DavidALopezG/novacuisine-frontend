@@ -65,12 +65,12 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
         <p-checkbox [(ngModel)]="incluyeMatricula" [binary]="true" inputId="chkMat"></p-checkbox>
         <label for="chkMat" class="tw-font-semibold tw-text-sm">Incluir matrícula</label>
       </div>
-      <div class="tw-grid tw-grid-cols-2 tw-gap-3" *ngIf="incluyeMatricula">
-        <div class="tw-flex tw-flex-col tw-gap-1">
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-3" *ngIf="incluyeMatricula">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
           <label class="tw-text-xs tw-text-gray-600">Valor ($)</label>
-          <p-inputNumber [(ngModel)]="montoMatricula" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full"></p-inputNumber>
+          <p-inputNumber [(ngModel)]="montoMatricula" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
           <label class="tw-text-xs tw-text-gray-600">Vence</label>
           <input type="date" pInputText [(ngModel)]="fechaMatricula" class="tw-w-full" />
         </div>
@@ -78,17 +78,22 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
     </div>
 
     <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-3">
-      <span class="tw-font-semibold tw-text-sm">Mensualidades</span>
-      <div class="tw-grid tw-grid-cols-3 tw-gap-3">
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-xs tw-text-gray-600">N.º de meses</label>
-          <p-inputNumber [(ngModel)]="numMensualidades" [useGrouping]="false" [maxFractionDigits]="0" styleClass="tw-w-full"></p-inputNumber>
+      <div class="tw-flex tw-items-center tw-justify-between">
+        <span class="tw-font-semibold tw-text-sm">Mensualidades</span>
+        <span class="tw-text-xs tw-font-medium tw-text-amber-700 tw-bg-amber-50 tw-px-2 tw-py-0.5 tw-rounded">
+          Máx. {{ maxMesesPermitidos }} meses
+        </span>
+      </div>
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-3">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
+          <label class="tw-text-xs tw-text-gray-600">N.º meses (1-{{ maxMesesPermitidos }})</label>
+          <p-inputNumber [(ngModel)]="numMensualidades" [min]="1" [max]="maxMesesPermitidos" [useGrouping]="false" [maxFractionDigits]="0" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
           <label class="tw-text-xs tw-text-gray-600">Valor ($)</label>
-          <p-inputNumber [(ngModel)]="montoMensualidad" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full"></p-inputNumber>
+          <p-inputNumber [(ngModel)]="montoMensualidad" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
+        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
           <label class="tw-text-xs tw-text-gray-600">1.ª vence</label>
           <input type="date" pInputText [(ngModel)]="fechaPrimera" class="tw-w-full" />
         </div>
@@ -96,7 +101,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
     </div>
   </div>
 
-  <div class="tw-flex tw-items-center tw-gap-3 tw-mt-4">
+  <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-mt-4">
     <button pButton type="button" icon="pi pi-refresh" label="Generar cuotas" severity="secondary" (click)="generar()"></button>
     <small class="tw-text-gray-500">Genera la tabla; después puedes editar cada valor, fecha o concepto, o quitar cuotas.</small>
   </div>
@@ -110,7 +115,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
         <tr>
           <td>{{ i + 1 }}</td>
           <td><input pInputText [(ngModel)]="c.concepto" maxlength="120" class="tw-w-full" /></td>
-          <td><p-inputNumber [(ngModel)]="c.monto" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full"></p-inputNumber></td>
+          <td><p-inputNumber [(ngModel)]="c.monto" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber></td>
           <td><input type="date" pInputText [(ngModel)]="c.fecha_vencimiento" class="tw-w-full" /></td>
           <td><button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger p-button-sm" (click)="quitar(i)"></button></td>
         </tr>
@@ -146,6 +151,7 @@ export class PlanPagosDialogComponent implements OnChanges {
   montoMatricula: number | null = null;
   fechaMatricula = '';
   numMensualidades: number | null = 12;
+  maxMesesPermitidos = 12;
   montoMensualidad: number | null = null;
   fechaPrimera = '';
   cuotas: CuotaEditable[] = [];
@@ -165,6 +171,7 @@ export class PlanPagosDialogComponent implements OnChanges {
     this.incluyeMatricula = true;
     this.montoMatricula = null;
     this.fechaMatricula = iso(hoy);
+    this.maxMesesPermitidos = 12;
     this.numMensualidades = 12;
     this.montoMensualidad = null;
     this.fechaPrimera = sumarMeses(iso(hoy), 1);
@@ -179,17 +186,20 @@ export class PlanPagosDialogComponent implements OnChanges {
     const t = e ? this.titulaciones.find(x => x.titulacion_id === e.titulacion_id) : null;
     if (t) {
       const dur = Number(t.duracion_meses);
-      if (Number.isInteger(dur) && dur > 0 && dur <= 36) this.numMensualidades = dur;
-      this.infoTitulacion = `${t.nombre_titulacion}${dur ? ' · duración ' + dur + ' meses' : ''}`;
+      this.maxMesesPermitidos = (Number.isInteger(dur) && dur > 0) ? dur : 12;
+      this.numMensualidades = this.maxMesesPermitidos;
+      this.infoTitulacion = `${t.nombre_titulacion} · Duración máxima para diferir pagos: ${this.maxMesesPermitidos} meses`;
     } else {
-      this.infoTitulacion = '';
+      this.maxMesesPermitidos = 12;
+      if ((this.numMensualidades || 12) > 12) this.numMensualidades = 12;
+      this.infoTitulacion = 'Sin titulación asignada · Límite máximo por defecto: 12 meses';
     }
   }
 
   generar(): void {
     const n = Number(this.numMensualidades);
-    if (!Number.isInteger(n) || n < 1 || n > 36) {
-      this.notif.advertencia('El número de mensualidades debe ser un entero entre 1 y 36.');
+    if (!Number.isInteger(n) || n < 1 || n > this.maxMesesPermitidos) {
+      this.notif.advertencia(`El número de mensualidades debe estar entre 1 y ${this.maxMesesPermitidos} meses según la duración de la titulación.`);
       return;
     }
     if (!this.montoMensualidad || this.montoMensualidad <= 0) {
@@ -247,6 +257,21 @@ export class PlanPagosDialogComponent implements OnChanges {
       if (!c.fecha_vencimiento) return `Cuota ${n}: falta la fecha.`;
     }
     if (this.cuotas.filter(c => c.tipo === 'MATRICULA').length > 1) return 'Solo puede haber una matrícula.';
+    const cuotasMensualidad = this.cuotas.filter(c => c.tipo !== 'MATRICULA');
+    if (cuotasMensualidad.length > this.maxMesesPermitidos) {
+      return `El plan tiene ${cuotasMensualidad.length} mensualidades, pero la titulación dura máximo ${this.maxMesesPermitidos} meses.`;
+    }
+    if (cuotasMensualidad.length > 1) {
+      const fechasOrdenadas = cuotasMensualidad.map(c => c.fecha_vencimiento).filter(Boolean).sort();
+      if (fechasOrdenadas.length > 1) {
+        const fechaLimite = sumarMeses(fechasOrdenadas[0], this.maxMesesPermitidos);
+        for (let i = 0; i < cuotasMensualidad.length; i++) {
+          if (cuotasMensualidad[i].fecha_vencimiento > fechaLimite) {
+            return `Mensualidad ${i + 1}: la fecha (${cuotasMensualidad[i].fecha_vencimiento}) supera el horizonte máximo de ${this.maxMesesPermitidos} meses desde la 1.ª mensualidad (${fechaLimite}).`;
+          }
+        }
+      }
+    }
     return null;
   }
 

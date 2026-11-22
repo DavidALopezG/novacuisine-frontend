@@ -34,9 +34,10 @@ export class HorarioClaseComponent implements OnInit {
 
   // Etiqueta de la titulación del estudiante (real, desde su perfil)
   tituloHorario = 'Mi Horario';
+  periodoActual = '2026-II';
 
-  // Días de la semana visibles en la tabla (orden fijo de presentación, no es dato de negocio)
-  diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+  // Días de la semana visibles en la tabla (incluye Sábado para modalidad Intensiva)
+  diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
   horarios: BloqueHorario[] = [];
   loading = true;
@@ -69,6 +70,9 @@ export class HorarioClaseComponent implements OnInit {
 
     this.horariosService.obtenerMiHorario().subscribe({
       next: (data) => {
+        if (data?.length > 0 && data[0].periodo_academico) {
+          this.periodoActual = data[0].periodo_academico;
+        }
         this.horarios = this.agruparPorBloque(data);
         this.loading = false;
       },

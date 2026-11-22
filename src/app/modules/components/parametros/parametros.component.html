@@ -1,0 +1,389 @@
+<div class="tw-p-3 sm:tw-p-6 tw-max-w-7xl tw-mx-auto">
+  <!-- Cabecera -->
+  <div class="tw-flex tw-flex-col md:tw-flex-row md:tw-items-center md:tw-justify-between tw-gap-4 tw-mb-6">
+    <div>
+      <h1 class="tw-text-xl sm:tw-text-2xl tw-font-bold tw-text-gray-900">Parámetros del Sistema y Correo</h1>
+      <p class="tw-text-sm tw-text-gray-500">
+        Configura catálogos dinámicos (modalidades, niveles, métodos de pago), reglas académicas y el servidor SMTP para correos.
+      </p>
+    </div>
+
+    <!-- Pestañas principales -->
+    <div class="tw-flex tw-flex-wrap tw-bg-gray-100 tw-p-1 tw-rounded-xl tw-gap-1">
+      <button
+        type="button"
+        class="tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition"
+        [ngClass]="vistaActiva === 'catalogos' ? 'tw-bg-gray-900 tw-text-white tw-shadow' : 'tw-text-gray-600 hover:tw-text-gray-900'"
+        (click)="vistaActiva = 'catalogos'"
+      >
+        <i class="pi pi-list tw-mr-1"></i> Catálogos Dinámicos
+      </button>
+      <button
+        type="button"
+        class="tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition"
+        [ngClass]="vistaActiva === 'reglas' ? 'tw-bg-gray-900 tw-text-white tw-shadow' : 'tw-text-gray-600 hover:tw-text-gray-900'"
+        (click)="vistaActiva = 'reglas'"
+      >
+        <i class="pi pi-sliders-h tw-mr-1"></i> Reglas Académicas
+      </button>
+      <button
+        type="button"
+        class="tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition"
+        [ngClass]="vistaActiva === 'correo' ? 'tw-bg-gray-900 tw-text-white tw-shadow' : 'tw-text-gray-600 hover:tw-text-gray-900'"
+        (click)="vistaActiva = 'correo'"
+      >
+        <i class="pi pi-envelope tw-mr-1"></i> Correo y Mora (SMTP)
+      </button>
+    </div>
+  </div>
+
+  <app-spinner *ngIf="loading" message="Cargando parámetros del sistema..."></app-spinner>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       VISTA 1: CATÁLOGOS DINÁMICOS (Modalidad, Niveles, Tipos, Pagos...)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!loading && vistaActiva === 'catalogos'" class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 tw-gap-6">
+    <!-- Menú lateral de categorías -->
+    <div class="lg:tw-col-span-4 tw-flex tw-flex-col tw-gap-2">
+      <button
+        *ngFor="let cat of categorias"
+        type="button"
+        (click)="categoriaActiva = cat.codigo"
+        class="tw-text-left tw-p-4 tw-rounded-xl tw-border tw-transition tw-flex tw-flex-col tw-gap-1"
+        [ngClass]="categoriaActiva === cat.codigo
+          ? 'tw-bg-amber-50 tw-border-amber-600 tw-shadow-sm'
+          : 'tw-bg-white tw-border-gray-200 hover:tw-border-gray-300'"
+      >
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <span class="tw-font-bold tw-text-gray-900">{{ cat.titulo }}</span>
+          <p-tag
+            [value]="cat.codigo"
+            [severity]="categoriaActiva === cat.codigo ? 'warn' : 'secondary'"
+          ></p-tag>
+        </div>
+        <span class="tw-text-xs tw-text-gray-500">{{ cat.descripcion }}</span>
+      </button>
+    </div>
+
+    <!-- Tabla de valores de la categoría seleccionada -->
+    <div class="lg:tw-col-span-8 tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm">
+      <div class="tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-center sm:tw-justify-between tw-gap-3 tw-mb-4">
+        <div>
+          <h2 class="tw-text-lg tw-font-bold tw-text-gray-900">{{ metaCategoriaActiva.titulo }}</h2>
+          <p class="tw-text-xs tw-text-gray-500">{{ metaCategoriaActiva.descripcion }}</p>
+        </div>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-plus"
+          label="Agregar Opción"
+          (click)="abrirModalNuevo()"
+        ></button>
+      </div>
+
+      <p-table [value]="parametrosFiltrados" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '100%' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 5rem">{{ metaCategoriaActiva.usaOrdenNivel ? 'Nivel #' : 'Orden' }}</th>
+            <th>Valor / Nombre</th>
+            <th>Descripción</th>
+            <th style="width: 7rem">Estado</th>
+            <th style="width: 8rem; text-align: right">Acciones</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-p>
+          <tr>
+            <td>
+              <span class="tw-inline-flex tw-items-center tw-justify-center tw-w-7 tw-h-7 tw-rounded-full tw-bg-gray-100 tw-font-bold tw-text-xs">
+                {{ p.orden }}
+              </span>
+            </td>
+            <td class="tw-font-semibold tw-text-gray-900">{{ p.valor }}</td>
+            <td class="tw-text-xs tw-text-gray-500">{{ p.descripcion || '—' }}</td>
+            <td>
+              <p-tag
+                [value]="p.activo ? 'Activo' : 'Inactivo'"
+                [severity]="p.activo ? 'success' : 'secondary'"
+              ></p-tag>
+            </td>
+            <td class="tw-text-right">
+              <div class="tw-inline-flex tw-gap-1">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  class="p-button-text p-button-rounded p-button-sm"
+                  pTooltip="Editar"
+                  (click)="abrirModalEditar(p)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  [icon]="p.activo ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  class="p-button-text p-button-rounded p-button-sm"
+                  [pTooltip]="p.activo ? 'Desactivar' : 'Activar'"
+                  (click)="toggleActivoParametro(p)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  class="p-button-text p-button-rounded p-button-danger p-button-sm"
+                  pTooltip="Eliminar"
+                  (click)="eliminarParametro(p)"
+                ></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="5" class="tw-text-center tw-py-6 tw-text-gray-500">
+              No hay parámetros registrados en esta categoría.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       VISTA 2: REGLAS GENERALES DEL SISTEMA
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!loading && vistaActiva === 'reglas'" class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-6 tw-shadow-sm tw-max-w-2xl">
+    <h2 class="tw-text-lg tw-font-bold tw-text-gray-900 tw-mb-1">Reglas Generales de Operación</h2>
+    <p class="tw-text-xs tw-text-gray-500 tw-mb-5">
+      Estos valores gobiernan los límites operativos al crear horarios y matricular estudiantes.
+    </p>
+
+    <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-5">
+      <div class="tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-semibold tw-text-gray-800">Cupo máximo de estudiantes por grupo</label>
+        <p-inputNumber
+          [(ngModel)]="cupoMaximoHorario"
+          [min]="1"
+          [max]="100"
+          [showButtons]="true"
+          styleClass="tw-w-full"
+        ></p-inputNumber>
+        <small class="tw-text-xs tw-text-gray-500">
+          Límite de alumnos que pueden matricularse en un mismo grupo de clase.
+        </small>
+      </div>
+
+      <div class="tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-semibold tw-text-gray-800">Periodo académico activo por defecto</label>
+        <p-select
+          [options]="periodosDisponiblesOptions"
+          [(ngModel)]="periodoActivoDefecto"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="tw-w-full"
+        ></p-select>
+        <small class="tw-text-xs tw-text-gray-500">
+          Se selecciona automáticamente al crear nuevos horarios.
+        </small>
+      </div>
+    </div>
+
+    <div class="tw-mt-6 tw-flex tw-justify-end">
+      <button
+        pButton
+        type="button"
+        icon="pi pi-save"
+        label="Guardar Reglas Generales"
+        [loading]="guardandoReglas"
+        (click)="guardarReglasGenerales()"
+      ></button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       VISTA 3: CONFIGURACIÓN DE CORREO (SMTP) Y NOTIFICACIONES DE MORA
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!loading && vistaActiva === 'correo'" class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 tw-gap-6">
+    <div class="lg:tw-col-span-8 tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-6 tw-shadow-sm">
+      <div class="tw-flex tw-items-center tw-justify-between tw-mb-4">
+        <div>
+          <h2 class="tw-text-lg tw-font-bold tw-text-gray-900">Servidor de Correo Saliente (SMTP)</h2>
+          <p class="tw-text-xs tw-text-gray-500">
+            Se utiliza tanto para enviar el <strong>código de recuperación de contraseña</strong> como para los <strong>recordatorios por mora en cobros</strong>.
+          </p>
+        </div>
+        <p-tag
+          [value]="smtpForm.modo_efectivo === 'smtp' ? 'SMTP REAL ACTIVO' : 'MODO SIMULADO'"
+          [severity]="smtpForm.modo_efectivo === 'smtp' ? 'success' : 'warn'"
+        ></p-tag>
+      </div>
+
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Servidor SMTP (Host)</label>
+          <input pInputText [(ngModel)]="smtpForm.SMTP_HOST" placeholder="Ej: smtp.gmail.com" class="tw-w-full" />
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Puerto SMTP</label>
+          <input pInputText [(ngModel)]="smtpForm.SMTP_PORT" placeholder="587" class="tw-w-full" />
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Correo Remitente (Usuario SMTP)</label>
+          <input pInputText [(ngModel)]="smtpForm.SMTP_USER" placeholder="notificaciones@novacuisine.edu.ec" class="tw-w-full" />
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">
+            Contraseña de Aplicación SMTP
+            <span *ngIf="smtpForm.SMTP_PASS_CONFIGURADO" class="tw-text-green-700 tw-font-normal">(Ya guardada)</span>
+          </label>
+          <input
+            type="password"
+            pInputText
+            [(ngModel)]="smtpForm.SMTP_PASS"
+            [placeholder]="smtpForm.SMTP_PASS_CONFIGURADO ? '•••••••• (dejar vacío para mantener)' : 'Clave de aplicación de 16 caracteres'"
+            class="tw-w-full"
+          />
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Remitente visible (From)</label>
+          <input pInputText [(ngModel)]="smtpForm.MAIL_FROM" placeholder="NovaCuisine <notificaciones@novacuisine.edu.ec>" class="tw-w-full" />
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Modo de Operación</label>
+          <p-select
+            [options]="modoCorreoOptions"
+            [(ngModel)]="smtpForm.MAIL_MODE"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="tw-w-full"
+          ></p-select>
+        </div>
+      </div>
+
+      <div class="tw-mt-4 tw-p-3 tw-bg-gray-50 tw-rounded-lg tw-border tw-border-gray-200 tw-flex tw-flex-col tw-gap-3">
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <div>
+            <span class="tw-text-sm tw-font-semibold tw-text-gray-800">Notificar automáticamente por correo cuando exista mora</span>
+            <p class="tw-text-xs tw-text-gray-500">
+              Envía recordatorios automáticos a los estudiantes con cuotas vencidas al ejecutarse el control de mora.
+            </p>
+          </div>
+          <p-toggleswitch [(ngModel)]="notificarMoraAuto"></p-toggleswitch>
+        </div>
+      </div>
+
+      <div class="tw-mt-5 tw-flex tw-justify-end">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-save"
+          label="Guardar Configuración de Correo"
+          [loading]="guardandoSmtp"
+          (click)="guardarConfiguracionCorreo()"
+        ></button>
+      </div>
+    </div>
+
+    <!-- Tarjeta de Prueba de Envío -->
+    <div class="lg:tw-col-span-4 tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-6 tw-shadow-sm tw-flex tw-flex-col tw-justify-between">
+      <div>
+        <h3 class="tw-text-base tw-font-bold tw-text-gray-900 tw-mb-1">Probar Envío de Correo</h3>
+        <p class="tw-text-xs tw-text-gray-500 tw-mb-4">
+          Verifica que las credenciales SMTP funcionen enviando un correo de prueba a tu bandeja.
+        </p>
+
+        <div class="tw-flex tw-flex-col tw-gap-2">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-700">Correo destinatario de prueba</label>
+          <input
+            type="email"
+            pInputText
+            [(ngModel)]="emailPrueba"
+            placeholder="tucorreo@ejemplo.com"
+            class="tw-w-full"
+          />
+        </div>
+
+        <button
+          pButton
+          type="button"
+          icon="pi pi-send"
+          label="Enviar Correo de Prueba"
+          severity="secondary"
+          styleClass="tw-w-full tw-mt-3"
+          [loading]="enviandoPrueba"
+          (click)="probarCorreo()"
+        ></button>
+      </div>
+
+      <div class="tw-mt-6 tw-p-3 tw-bg-amber-50 tw-border tw-border-amber-200 tw-rounded-lg tw-text-xs tw-text-amber-900">
+        <strong>💡 Tip para Gmail:</strong> Activa la verificación en 2 pasos en tu cuenta de Google, genera una <em>Contraseña de aplicación</em> de 16 letras y úsala con <code>smtp.gmail.com</code> (puerto <code>587</code>).
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crear / Editar Parámetro -->
+<p-dialog
+  [(visible)]="mostrarModal"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '460px', maxWidth: '95vw' }"
+  [header]="(editandoId ? 'Editar Opción — ' : 'Nueva Opción — ') + metaCategoriaActiva.titulo"
+>
+  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">Valor / Nombre *</label>
+      <input
+        pInputText
+        [(ngModel)]="formParametro.valor"
+        placeholder="Ej: Virtual, Híbrida, Nivel 4..."
+        maxlength="120"
+        class="tw-w-full"
+      />
+    </div>
+
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">
+        {{ metaCategoriaActiva.usaOrdenNivel ? 'Orden Secuencial de Nivel (Prelación)' : 'Orden de aparición' }}
+      </label>
+      <p-inputNumber
+        [(ngModel)]="formParametro.orden"
+        [min]="1"
+        [max]="50"
+        [showButtons]="true"
+        styleClass="tw-w-full"
+      ></p-inputNumber>
+      <small *ngIf="metaCategoriaActiva.usaOrdenNivel" class="tw-text-xs tw-text-gray-500">
+        Para matricularse en una materia de Nivel N, el estudiante deberá haber aprobado las materias del Nivel N-1.
+      </small>
+    </div>
+
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-text-sm tw-font-medium">Descripción (opcional)</label>
+      <input
+        pInputText
+        [(ngModel)]="formParametro.descripcion"
+        placeholder="Breve detalle informativo..."
+        maxlength="250"
+        class="tw-w-full"
+      />
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="mostrarModal = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Guardar"
+      icon="pi pi-check"
+      [loading]="guardandoParametro"
+      (click)="guardarParametro()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog></p-confirmDialog>

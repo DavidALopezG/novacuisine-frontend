@@ -47,7 +47,8 @@
         <div class="kpi-body">
           <div class="kpi-icon kpi-icon--gold"><i class="pi pi-calendar"></i></div>
           <div class="kpi-data">
-            <h3 class="kpi-data--text">{{ resumen.proximoVencimiento ? (resumen.proximoVencimiento | date:'mediumDate') : 'Sin pendientes' }}</h3>
+            <h3 class="kpi-data--text">{{ resumen.proximoVencimiento ? (resumen.proximoVencimiento | date:'mediumDate')
+              : 'Sin pendientes' }}</h3>
             <p>Próximo Vencimiento</p>
           </div>
         </div>
@@ -55,109 +56,174 @@
     </div>
 
     <div class="details-grid">
-      <!-- Tabla de movimientos -->
+      <!-- Tabla de movimientos (Escritorio/Tablet) + Tarjetas adaptativas (Móvil) -->
       <p-card styleClass="table-card" header="Detalle de Pagos y Cobros">
-        <p-table
-          [value]="historialPagos"
-          [paginator]="historialPagos.length > 8"
-          [rows]="8"
-          styleClass="p-datatable-sm nova-table"
-          responsiveLayout="scroll">
+          <!-- Vista de tabla para pantallas medianas y grandes -->
+          <div class="tabla-desktop-wrapper">
+            <p-table [value]="historialPagos" [paginator]="historialPagos.length > 8" [rows]="8"
+              [tableStyle]="{ 'min-width': '44rem' }" styleClass="p-datatable-sm nova-table" responsiveLayout="scroll">
 
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Concepto</th>
-              <th>Vencimiento</th>
-              <th>Valor base</th>
-              <th>Recargo por mora</th>
-              <th>Monto Total</th>
-              <th>Saldo Pendiente</th>
-              <th>Estado</th>
-              <th>Comprobante</th>
-            </tr>
-          </ng-template>
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Concepto</th>
+                  <th>Vencimiento</th>
+                  <th>Valor base</th>
+                  <th>Recargo por mora</th>
+                  <th>Monto Total</th>
+                  <th>Saldo Pendiente</th>
+                  <th>Estado</th>
+                  <th>Comprobante</th>
+                </tr>
+              </ng-template>
 
-          <ng-template pTemplate="body" let-item>
-            <tr>
-              <td>
-                {{ item.concepto || ('Cobro #' + item.obligacion_id) }}
-                <small *ngIf="item.numero_cuota" class="tw-block tw-text-gray-500">Cuota {{ item.numero_cuota }}</small>
-              </td>
-              <td>{{ item.fecha_vencimiento | date:'shortDate' }}</td>
-              <td>{{ (item.monto_base ?? item.monto_total) | currency }}</td>
-              <td [class.tw-text-orange-600]="+(item.recargo_acumulado || 0) > 0">{{ (item.recargo_acumulado || 0) | currency }}</td>
-              <td>{{ item.monto_total | currency }}</td>
-              <td>{{ item.saldo_pendiente | currency }}</td>
-              <td><p-tag [severity]="estadoSeverity(item)" [value]="estadoReal(item)"></p-tag></td>
-              <td>
-                <ng-container [ngSwitch]="item.comprobante_estado">
-                  <p-tag *ngSwitchCase="'PENDIENTE'" severity="warn" value="En revisión"></p-tag>
-                  <p-tag *ngSwitchCase="'RECHAZADO'" severity="danger" value="Rechazado" [pTooltip]="item.comprobante_observacion"></p-tag>
-                  <p-tag *ngSwitchCase="'APROBADO'" severity="success" value="Aprobado"></p-tag>
-                  <button *ngSwitchDefault pButton type="button" label="Subir" icon="pi pi-upload"
-                    class="p-button-text p-button-sm"
-                    [disabled]="!puedeSubirComprobante(item)"
-                    (click)="abrirModalComprobante(item)">
-                  </button>
-                </ng-container>
-              </td>
-            </tr>
-          </ng-template>
+                    <ng-template pTemplate="body" let-item>
+                <tr>
+                  <td>
+                    {{ item.concepto || ('Cobro #' + item.obligacion_id) }}
+                    <small *ngIf="item.numero_cuota" class="tw-block tw-text-gray-500">Cuota {{ item.numero_cuota
+                      }}</small>
+                  </td>
+                  <td>{{ item.fecha_vencimiento | date:'shortDate' }}</td>
+                  <td>{{ (item.monto_base ?? item.monto_total) | currency }}</td>
+                  <td [class.tw-text-orange-600]="+(item.recargo_acumulado || 0) > 0">{{ (item.recargo_acumulado || 0) |
+                    currency }}</td>
+                  <td>{{ item.monto_total | currency }}</td>
+                  <td>{{ item.saldo_pendiente | currency }}</td>
+                  <td><p-tag [severity]="estadoSeverity(item)" [value]="estadoReal(item)"></p-tag></td>
+                  <td>
+                    <ng-container [ngSwitch]="item.comprobante_estado">
+                      <p-tag *ngSwitchCase="'PENDIENTE'" severity="warn" value="En revisión"></p-tag>
+                      <p-tag *ngSwitchCase="'RECHAZADO'" severity="danger" value="Rechazado"
+                        [pTooltip]="item.comprobante_observacion"></p-tag>
+                      <p-tag *ngSwitchCase="'APROBADO'" severity="success" value="Aprobado"></p-tag>
+                      <button *ngSwitchDefault pButton type="button" label="Subir" icon="pi pi-upload"
+                        class="p-button-text p-button-sm" [disabled]="!puedeSubirComprobante(item)"
+                        (click)="abrirModalComprobante(item)">
+                      </button>
+                    </ng-container>
+                  </td>
+                </tr>
+              </ng-template>
 
-          <ng-template pTemplate="emptymessage">
-            <tr>
-              <td colspan="8" class="empty-state">
-                <i class="pi pi-inbox"></i>
-                No tienes obligaciones de cobro registradas.
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-card>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="8" class="empty-state">
+                    <i class="pi pi-inbox"></i>
+                    No tienes obligaciones de cobro registradas.
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
 
-      <!-- Panel lateral: métodos de pago -->
-      <p-card styleClass="action-card" header="Métodos de Pago">
-        <p class="action-hint">Puedes realizar tus pagos mediante:</p>
+          <!-- 📱 Vista de tarjetas para celular (muestra toda la información completa sin recortes) -->
+          <div class="movimientos-mobile-list">
+            <div *ngIf="historialPagos.length === 0" class="empty-state">
+              <i class="pi pi-inbox"></i>
+              No tienes obligaciones de cobro registradas.
+            </div>
 
-        <div class="method-item" *ngFor="let m of metodosDisponibles">
-          <strong>{{ m.banco }}</strong>
-          <small>{{ m.detalles }}</small>
-        </div>
+            <div class="movimiento-mobile-card" *ngFor="let item of historialPagos">
+              <div class="mov-card-top">
+                <div>
+                  <div class="mov-concepto">{{ item.concepto || ('Cobro #' + item.obligacion_id) }}</div>
+                  <small *ngIf="item.numero_cuota" class="mov-cuota">Cuota {{ item.numero_cuota }}</small>
+                </div>
+                <p-tag [severity]="estadoSeverity(item)" [value]="estadoReal(item)"></p-tag>
+              </div>
 
-        <p class="action-hint tw-mt-3">
-          Después de transferir, sube tu comprobante desde la tabla de la izquierda
-          (columna "Comprobante") para que el administrador lo valide.
-        </p>
-      </p-card>
+              <div class="mov-card-grid">
+                <div class="mov-dato">
+                  <span>Vencimiento</span>
+                  <strong>{{ item.fecha_vencimiento | date:'dd/MM/yyyy' }}</strong>
+                </div>
+                <div class="mov-dato">
+                  <span>Valor base</span>
+                  <strong>{{ (item.monto_base ?? item.monto_total) | currency }}</strong>
+                </div>
+                <div class="mov-dato">
+                  <span>Recargo mora</span>
+                  <strong [class.tw-text-orange-600]="+(item.recargo_acumulado || 0) > 0">
+                    {{ (item.recargo_acumulado || 0) | currency }}
+                  </strong>
+                </div>
+                <div class="mov-dato">
+                  <span>Monto Total</span>
+                  <strong>{{ item.monto_total | currency }}</strong>
+                </div>
+              </div>
+
+              <div class="mov-card-footer">
+                <div class="mov-saldo">
+                  <span>Saldo pendiente:</span>
+                  <strong [class.tw-text-red-600]="+(item.saldo_pendiente || 0) > 0"
+                    [class.tw-text-green-600]="+(item.saldo_pendiente || 0) <= 0">
+                    {{ item.saldo_pendiente | currency }}
+                  </strong>
+                </div>
+
+                <div class="mov-accion">
+                  <ng-container [ngSwitch]="item.comprobante_estado">
+                    <p-tag *ngSwitchCase="'PENDIENTE'" severity="warn" value="Comprobante en revisión"></p-tag>
+                    <p-tag *ngSwitchCase="'RECHAZADO'" severity="danger" value="Comprobante rechazado"
+                      [pTooltip]="item.comprobante_observacion"></p-tag>
+                    <p-tag *ngSwitchCase="'APROBADO'" severity="success" value="Comprobante aprobado"></p-tag>
+                    <button *ngSwitchDefault pButton type="button" label="Subir comprobante" icon="pi pi-upload"
+                      class="p-button-outlined p-button-sm" [disabled]="!puedeSubirComprobante(item)"
+                      (click)="abrirModalComprobante(item)">
+                    </button>
+                  </ng-container>
+                </div>
+</div>
+</div>
+</div>
+</p-card>
+
+<!-- Panel lateral: métodos de pago -->
+<p-card styleClass="action-card" header="Métodos de Pago">
+  <p class="action-hint">Puedes realizar tus pagos mediante:</p>
+
+  <div class="method-item" *ngFor="let m of metodosDisponibles">
+    <strong>{{ m.banco }}</strong>
+    <small>{{ m.detalles }}</small>
+  </div>
+
+  <p class="action-hint tw-mt-3">
+    Después de transferir, sube tu comprobante desde la tabla de la izquierda
+    (columna "Comprobante") para que el administrador lo valide.
+  </p>
+</p-card>
+</div>
+</ng-container>
+
+<!-- Modal: subir comprobante de pago -->
+<p-dialog header="Subir comprobante de pago" [(visible)]="mostrarModalComprobante" [modal]="true"
+  [style]="{ width: '420px' }" [draggable]="false" (onHide)="cerrarModalComprobante()">
+  <div class="tw-flex tw-flex-col tw-gap-4" *ngIf="obligacionSeleccionada">
+    <p class="action-hint">
+      Obligación #{{ obligacionSeleccionada.obligacion_id }} —
+      saldo pendiente {{ obligacionSeleccionada.saldo_pendiente | currency }}
+    </p>
+
+    <div class="form-field">
+      <label>Monto que pagaste</label>
+      <p-inputNumber [(ngModel)]="montoDeclarado" mode="currency" currency="USD" locale="en-US" [min]="0.01"
+        styleClass="tw-w-full"></p-inputNumber>
     </div>
-  </ng-container>
 
-  <!-- Modal: subir comprobante de pago -->
-  <p-dialog header="Subir comprobante de pago" [(visible)]="mostrarModalComprobante" [modal]="true"
-    [style]="{ width: '420px' }" [draggable]="false" (onHide)="cerrarModalComprobante()">
-    <div class="tw-flex tw-flex-col tw-gap-4" *ngIf="obligacionSeleccionada">
-      <p class="action-hint">
-        Obligación #{{ obligacionSeleccionada.obligacion_id }} —
-        saldo pendiente {{ obligacionSeleccionada.saldo_pendiente | currency }}
-      </p>
-
-      <div class="form-field">
-        <label>Monto que pagaste</label>
-        <p-inputNumber [(ngModel)]="montoDeclarado" mode="currency" currency="USD" locale="en-US" [min]="0.01" styleClass="tw-w-full"></p-inputNumber>
-      </div>
-
-      <div class="form-field">
-        <label>Archivo del comprobante (imagen o PDF)</label>
-        <input type="file" accept="image/*,.pdf" (change)="onArchivoSeleccionado($event)" />
-      </div>
-
-      <p-message severity="info" text="Tu comprobante quedará en revisión hasta que un administrador lo apruebe." styleClass="tw-w-full"></p-message>
+    <div class="form-field">
+      <label>Archivo del comprobante (imagen o PDF)</label>
+      <input type="file" accept="image/*,.pdf" (change)="onArchivoSeleccionado($event)" />
     </div>
 
-    <ng-template pTemplate="footer">
-      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModalComprobante()"></button>
-      <button pButton type="button" label="Enviar comprobante" icon="pi pi-send"
-        [loading]="subiendoComprobante" (click)="enviarComprobante()"></button>
-    </ng-template>
-  </p-dialog>
+    <p-message severity="info" text="Tu comprobante quedará en revisión hasta que un administrador lo apruebe."
+      styleClass="tw-w-full"></p-message>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModalComprobante()"></button>
+    <button pButton type="button" label="Enviar comprobante" icon="pi pi-send" [loading]="subiendoComprobante"
+      (click)="enviarComprobante()"></button>
+  </ng-template>
+</p-dialog>
 </div>

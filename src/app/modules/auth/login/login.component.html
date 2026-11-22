@@ -1,61 +1,298 @@
 <div class="login-container">
     <div class="container" id="container" [class.right-panel-active]="isRightPanelActive">
-        <!-- Formulario de Registro -->
+        <!-- Panel de Recuperación de Contraseña y Soporte Institucional -->
         <div class="form-container sign-up-container">
-            <form [formGroup]="registerForm" (ngSubmit)="onRegister()">
-                <img src="/assets/imagenes/NovalogoBlack.png" alt="Nova Cuisine Log" class="logo-small">
-                <h1>Crear Cuenta</h1>
-                
-                <input type="text" formControlName="nombre_completo" placeholder="Nombre y Apellido" required />
-                <div *ngIf="registerForm.get('nombre_completo')?.invalid && registerForm.get('nombre_completo')?.touched" class="error-message">
-                    El nombre es requerido
+            <div class="info-credenciales-box">
+                <!-- Selector superior entre Recuperar Contraseña e Información -->
+                <div class="panel-tabs">
+                    <button
+                        type="button"
+                        class="panel-tab-btn"
+                        [class.active]="vistaPanelDerecho === 'recuperar'"
+                        (click)="cambiarVistaPanel('recuperar')"
+                    >
+                        🔑 Recuperar Contraseña
+                    </button>
+                    <button
+                        type="button"
+                        class="panel-tab-btn"
+                        [class.active]="vistaPanelDerecho === 'info'"
+                        (click)="cambiarVistaPanel('info')"
+                    >
+                        ℹ️ Credenciales Nuevas
+                    </button>
                 </div>
 
-                <input type="text" formControlName="usuario_id" placeholder="Cédula/ID de Usuario" required />
-<div *ngIf="registerForm.get('usuario_id')?.invalid && registerForm.get('usuario_id')?.touched" class="error-message">
-    La Cédula es requerida y debe ser numérica
-</div>
+                <!-- APARTADO 1: FLUJO DE RECUPERACIÓN DE CONTRASEÑA POR CORREO -->
+                <ng-container *ngIf="vistaPanelDerecho === 'recuperar'">
+                    <h1>Recuperar Contraseña</h1>
+                    <p class="subtitle-info">
+                        Restablece tu clave en 3 sencillos pasos usando tu correo institucional registrado.
+                    </p>
 
-                <input type="email" formControlName="email" placeholder="Correo Electrónico" required />
-                <div *ngIf="registerForm.get('email')?.invalid && registerForm.get('email')?.touched" class="error-message">
-                    Email inválido
-                </div>
-                
+                    <!-- Indicador de pasos -->
+                    <div class="recovery-stepper">
+                        <div class="stepper-item" [class.active]="pasoRecuperacion === 1" [class.completed]="pasoRecuperacion > 1">
+                            <span class="stepper-circle">{{ pasoRecuperacion > 1 ? '✓' : '1' }}</span>
+                            <span class="stepper-label">Correo</span>
+                        </div>
+                        <div class="stepper-line" [class.completed]="pasoRecuperacion > 1"></div>
+                        <div class="stepper-item" [class.active]="pasoRecuperacion === 2" [class.completed]="pasoRecuperacion > 2">
+                            <span class="stepper-circle">{{ pasoRecuperacion > 2 ? '✓' : '2' }}</span>
+                            <span class="stepper-label">Código</span>
+                        </div>
+                        <div class="stepper-line" [class.completed]="pasoRecuperacion > 2"></div>
+                        <div class="stepper-item" [class.active]="pasoRecuperacion === 3">
+                            <span class="stepper-circle">3</span>
+                            <span class="stepper-label">Nueva Clave</span>
+                        </div>
+                    </div>
 
-                <input type="password" formControlName="contrasena" placeholder="Contraseña" required />
-                <div *ngIf="registerForm.get('contrasena')?.invalid && registerForm.get('contrasena')?.touched" class="error-message">
-                    La contraseña debe tener al menos 6 caracteres
-                </div>
+                    <!-- PASO 1: Ingresar correo y enviar código -->
+                    <form *ngIf="pasoRecuperacion === 1" [formGroup]="solicitarForm" (ngSubmit)="onSolicitarCodigo()" class="recovery-form">
+                        <div class="input-group-nova">
+                            <label for="rec-email">Correo de Recuperación</label>
+                            <input
+                                id="rec-email"
+                                type="email"
+                                formControlName="email"
+                                placeholder="ejemplo@novacuisine.edu.ec"
+                                autocomplete="email"
+                                required
+                            />
+                            <div *ngIf="solicitarForm.get('email')?.invalid && solicitarForm.get('email')?.touched" class="error-message">
+                                Ingresa un correo electrónico válido.
+                            </div>
+                        </div>
 
-                <input type="password" formControlName="confirmPassword" placeholder="Confirmar Contraseña" required />
-                <div *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched" class="error-message">
-                    Las contraseñas no coinciden
-                </div>
+                        <p class="recovery-helper-text">
+                            Te enviaremos un correo con un <strong>código de verificación de 6 dígitos</strong> válido por 15 minutos.
+                        </p>
 
+                        <button type="submit" class="btn-submit" [disabled]="solicitarForm.invalid || cargandoRecuperacion">
+                            {{ cargandoRecuperacion ? 'Enviando código...' : 'Enviar Código al Correo' }}
+                        </button>
 
-                <button type="submit" [disabled]="registerForm.invalid">Registrarme</button>
-            </form>
+                        <button type="button" class="secondary-link-btn" (click)="irPasoYaTengoCodigo()">
+                            ¿Ya recibiste un código? Ingresarlo aquí
+                        </button>
+                    </form>
+
+                    <!-- PASO 2: Ingresar el código recibido en el correo -->
+                    <form *ngIf="pasoRecuperacion === 2" [formGroup]="verificarForm" (ngSubmit)="onVerificarCodigo()" class="recovery-form">
+                        <div class="target-email-pill">
+                            <span>📧 Código enviado a: <strong>{{ emailRecuperacion }}</strong></span>
+                        </div>
+
+                        <!-- Aviso en modo simulado (cuando no hay servidor SMTP configurado en .env) -->
+                        <div *ngIf="codigoSimulado" class="simulated-code-banner">
+                            <div>
+                                <strong>Modo Demostración (sin SMTP):</strong>
+                                <span>Código generado: <code class="sim-code">{{ codigoSimulado }}</code></span>
+                            </div>
+                            <button type="button" class="btn-autofill-code" (click)="usarCodigoSimulado()">
+                                Usar código
+                            </button>
+                        </div>
+
+                        <div class="input-group-nova">
+                            <label for="rec-codigo">Código de Verificación (6 dígitos)</label>
+                            <input
+                                id="rec-codigo"
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="6"
+                                class="code-input-nova"
+                                formControlName="codigo"
+                                placeholder="000000"
+                                autocomplete="one-time-code"
+                                required
+                            />
+                            <div *ngIf="verificarForm.get('codigo')?.invalid && verificarForm.get('codigo')?.touched" class="error-message">
+                                Ingresa el código numérico de 6 dígitos recibido en tu correo.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit" [disabled]="verificarForm.invalid || cargandoRecuperacion">
+                            {{ cargandoRecuperacion ? 'Verificando...' : 'Verificar Código' }}
+                        </button>
+
+                        <div class="recovery-actions-row">
+                            <button type="button" class="secondary-link-btn" (click)="reenviarCodigo()" [disabled]="cargandoRecuperacion">
+                                Reenviar código
+                            </button>
+                            <span class="divider-dot">•</span>
+                            <button type="button" class="secondary-link-btn" (click)="volverPasoCorreo()">
+                                Cambiar correo
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- PASO 3: Ingresar nueva contraseña -->
+                    <form *ngIf="pasoRecuperacion === 3" [formGroup]="restablecerForm" (ngSubmit)="onRestablecerContrasena()" class="recovery-form">
+                        <div class="verified-badge-pill">
+                            ✓ Código verificado para <strong>{{ emailRecuperacion }}</strong>
+                        </div>
+
+                        <div class="input-group-nova">
+                            <label for="rec-new-pwd">Nueva Contraseña</label>
+                            <div class="password-wrapper">
+                                <input
+                                    id="rec-new-pwd"
+                                    [type]="mostrarNuevaContrasena ? 'text' : 'password'"
+                                    formControlName="nuevaContrasena"
+                                    placeholder="Mínimo 8 caracteres (letras y números)"
+                                    autocomplete="new-password"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    class="toggle-password-btn"
+                                    (click)="toggleMostrarNuevaContrasena()"
+                                >
+                                    {{ mostrarNuevaContrasena ? 'Ocultar' : 'Ver' }}
+                                </button>
+                            </div>
+                            <div *ngIf="restablecerForm.get('nuevaContrasena')?.invalid && restablecerForm.get('nuevaContrasena')?.touched" class="error-message">
+                                Debe tener al menos 8 caracteres e incluir letras y números.
+                            </div>
+                        </div>
+
+                        <div class="input-group-nova">
+                            <label for="rec-confirm-pwd">Confirmar Nueva Contraseña</label>
+                            <div class="password-wrapper">
+                                <input
+                                    id="rec-confirm-pwd"
+                                    [type]="mostrarConfirmarContrasena ? 'text' : 'password'"
+                                    formControlName="confirmarContrasena"
+                                    placeholder="Repite tu nueva contraseña"
+                                    autocomplete="new-password"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    class="toggle-password-btn"
+                                    (click)="toggleMostrarConfirmarContrasena()"
+                                >
+                                    {{ mostrarConfirmarContrasena ? 'Ocultar' : 'Ver' }}
+                                </button>
+                            </div>
+                            <div *ngIf="contrasenasNoCoinciden" class="error-message">
+                                Las contraseñas no coinciden.
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="btn-submit"
+                            [disabled]="restablecerForm.invalid || contrasenasNoCoinciden || cargandoRecuperacion"
+                        >
+                            {{ cargandoRecuperacion ? 'Actualizando...' : 'Guardar Nueva Contraseña' }}
+                        </button>
+                    </form>
+
+                    <button type="button" class="back-login-btn" (click)="togglePanel(false)">
+                        ← Volver al Inicio de Sesión
+                    </button>
+                </ng-container>
+
+                <!-- APARTADO 2: INFORMACIÓN DE CREDENCIALES PARA NUEVOS USUARIOS -->
+                <ng-container *ngIf="vistaPanelDerecho === 'info'">
+                    <h1>Credenciales Institucionales</h1>
+                    <p class="subtitle-info">
+                        El acceso a <strong>NovaCuisine</strong> es exclusivo para estudiantes matriculados, docentes y personal administrativo.
+                    </p>
+
+                    <div class="steps-list">
+                        <div class="step-item">
+                            <span class="step-badge">1</span>
+                            <div>
+                                <strong>Nuevos Estudiantes y Docentes</strong>
+                                <p>Tus credenciales son habilitadas por Secretaría Académica al formalizar tu inscripción en la titulación o certificación correspondiente.</p>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <span class="step-badge">2</span>
+                            <div>
+                                <strong>Ingreso Inicial</strong>
+                                <p>Utiliza tu correo electrónico registrado al matricularte y la clave asignada por Administración.</p>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <span class="step-badge">3</span>
+                            <div>
+                                <strong>Recuperación por Correo</strong>
+                                <p>Si olvidaste tu contraseña, usa la pestaña <strong>Recuperar Contraseña</strong> para recibir un código de verificación en tu correo.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="back-login-btn" (click)="togglePanel(false)">
+                        ← Volver al Inicio de Sesión
+                    </button>
+                </ng-container>
+            </div>
         </div>
 
         <!-- Formulario de Login -->
         <div class="form-container sign-in-container">
             <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
-                <img src="/assets/imagenes/NovalogoBlack.png" alt="Nova Cuisine Log" class="logo-small">
+                <img src="/assets/imagenes/NovalogoBlack.png" alt="Nova Cuisine Logo" class="logo-small">
+                <span class="portal-badge">PORTAL ACADÉMICO Y FINANCIERO</span>
                 <h1>Iniciar Sesión</h1>
-                
-                <input type="email" formControlName="email" placeholder="Correo Electrónico" required />
-                <div *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched" class="error-message">
-                    Email inválido
+                <p class="login-hint">Ingresa con las credenciales proporcionadas por el instituto.</p>
+
+                <div class="input-group-nova">
+                    <label for="login-email">Correo Electrónico</label>
+                    <input
+                        id="login-email"
+                        type="email"
+                        formControlName="email"
+                        placeholder="ejemplo@novacuisine.edu.ec"
+                        autocomplete="email"
+                        required
+                    />
+                    <div *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched" class="error-message">
+                        Ingresa un correo electrónico válido.
+                    </div>
                 </div>
 
-                <input type="password" formControlName="contrasena" placeholder="Contraseña" required />
-                <div *ngIf="loginForm.get('contrasena')?.invalid && loginForm.get('contrasena')?.touched" class="error-message">
-                    La contraseña es requerida
+                <div class="input-group-nova">
+                    <label for="login-password">Contraseña</label>
+                    <div class="password-wrapper">
+                        <input
+                            id="login-password"
+                            [type]="mostrarContrasena ? 'text' : 'password'"
+                            formControlName="contrasena"
+                            placeholder="Ingresa tu contraseña"
+                            autocomplete="current-password"
+                            required
+                        />
+                        <button
+                            type="button"
+                            class="toggle-password-btn"
+                            (click)="toggleMostrarContrasena()"
+                            [title]="mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        >
+                            {{ mostrarContrasena ? 'Ocultar' : 'Ver' }}
+                        </button>
+                    </div>
+                    <div *ngIf="loginForm.get('contrasena')?.invalid && loginForm.get('contrasena')?.touched" class="error-message">
+                        La contraseña es requerida.
+                    </div>
                 </div>
 
-                <a href="#" class="forgot-password">¿Olvidaste tu contraseña?</a>
-                
-                <button type="submit" [disabled]="loginForm.invalid">Entrar</button>
+                <button type="button" class="forgot-password-link" (click)="togglePanel(true, 'recuperar')">
+                    ¿Olvidaste tu contraseña? Recupérala con tu correo
+                </button>
+
+                <button type="submit" class="btn-submit" [disabled]="loginForm.invalid || cargando">
+                    {{ cargando ? 'Verificando...' : 'Entrar al Sistema' }}
+                </button>
+
+                <button type="button" class="mobile-new-user-link" (click)="togglePanel(true, 'info')">
+                    ¿Eres nuevo y aún no tienes credenciales?
+                </button>
             </form>
         </div>
 
@@ -63,14 +300,20 @@
         <div class="overlay-container">
             <div class="overlay">
                 <div class="overlay-panel overlay-left">
-                    <h1>¡Bienvenido de Nuevo!</h1>
-                    <p>Para mantenerte conectado, por favor inicia sesión con tu cuenta.</p>
-                    <button class="ghost" (click)="togglePanel(false)">Iniciar Sesión</button>
+                    <h1>¡Bienvenido a NovaCuisine!</h1>
+                    <p>Si ya recordaste tu contraseña o acabas de restablecerla, vuelve al formulario principal para iniciar sesión.</p>
+                    <button type="button" class="ghost" (click)="togglePanel(false)">Iniciar Sesión</button>
                 </div>
                 <div class="overlay-panel overlay-right">
-                    <h1>¡Hola, Chef!</h1>
-                    <p>Ingresa tus datos personales y comienza tu viaje con nosotros.</p>
-                    <button class="ghost" (click)="togglePanel(true)">Registrarme</button>
+                    <h1>¿Olvidaste tu Contraseña?</h1>
+                    <p>Recibe un código de seguridad en tu correo electrónico registrado y restablece tu contraseña en segundos.</p>
+                    <button type="button" class="ghost" (click)="togglePanel(true, 'recuperar')">Recuperar Contraseña</button>
+                    <button type="button" class="overlay-sub-link" (click)="togglePanel(true, 'info')">
+                        ¿Eres nuevo y aún no tienes credenciales?
+                    </button>
+                    <div class="security-note">
+                        🔒 Sistema protegido con verificación por código temporal y control de acceso por roles.
+                    </div>
                 </div>
             </div>
         </div>

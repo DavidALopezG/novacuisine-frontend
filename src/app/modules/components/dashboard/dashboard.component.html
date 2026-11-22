@@ -1,5 +1,26 @@
 <div class="main-layout">
-    <aside class="sidebar bg-dark text-light p-3">
+    <!-- 📱 Barra superior móvil (solo visible en celulares/tablets) -->
+    <header class="mobile-topbar">
+        <button type="button" class="mobile-menu-btn" (click)="toggleMenu()" aria-label="Abrir menú">
+            <i class="bi" [ngClass]="menuAbierto ? 'bi-x-lg' : 'bi-list'"></i>
+        </button>
+        <div class="mobile-brand">
+            <span class="mobile-brand-title">Nova Cuisine</span>
+            <span class="user-role-badge" [ngClass]="'role-' + rolNombre.toLowerCase()">{{ rolNombre }}</span>
+        </div>
+        <div class="user-avatar user-avatar--sm" [title]="nombreCompleto">{{ inicial }}</div>
+    </header>
+
+    <!-- Fondo oscuro al abrir el menú en móvil -->
+    <div class="sidebar-backdrop" *ngIf="menuAbierto" (click)="cerrarMenu()"></div>
+
+    <aside class="sidebar bg-dark text-light p-3" [class.sidebar-open]="menuAbierto">
+        <div class="sidebar-mobile-close d-lg-none">
+            <button type="button" class="btn-close-sidebar" (click)="cerrarMenu()" aria-label="Cerrar menú">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
         <div class="logo-container mb-3 text-center">
             <img src="../../../../assets/imagenes/NovalogoBlack.png" alt="Logo Nova Cuisine" class="logo-img img-fluid">
         </div>
@@ -30,16 +51,19 @@
                     <i class="bi bi-people-fill"></i> Gestión de Usuarios
                 </a>
                 <a routerLink="titulaciones" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-mortarboard-fill"></i> Titulaciones
-                </a>
-                <a routerLink="asignaturas" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-book-half"></i> Asignaturas
+                    <i class="bi bi-mortarboard-fill"></i> Titulaciones y Malla
                 </a>
                 <a routerLink="gestion-horarios" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
                     <i class="bi bi-calendar3"></i> Horarios
                 </a>
+                <a routerLink="recetario-maestro" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
+                    <i class="bi bi-journal-richtext"></i> Recetario Maestro
+                </a>
                 <a routerLink="reportes" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
                     <i class="bi bi-bar-chart-line-fill"></i> Reportes
+                </a>
+                <a routerLink="parametros" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
+                    <i class="bi bi-sliders"></i> Parámetros y Correo
                 </a>
             </ng-container>
 

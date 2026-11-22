@@ -11,7 +11,7 @@
       </div>
     </ng-template>
     <ng-template pTemplate="end">
-      <div class="tw-flex tw-gap-2">
+      <div class="tw-flex tw-flex-wrap tw-gap-2">
         <p-button label="Nuevo plan de pagos" icon="pi pi-calendar-plus" (onClick)="abrirPlan()"></p-button>
         <p-button label="Cobro único" icon="pi pi-plus" severity="secondary" (onClick)="abrirModalNuevaObligacion()"></p-button>
         <p-button label="Importar Excel" icon="pi pi-file-excel" severity="success" (onClick)="abrirModalImportar()"></p-button>
@@ -21,7 +21,7 @@
     </ng-template>
   </p-toolbar>
 
-  <div *ngIf="resumen" class="tw-grid tw-grid-cols-2 md:tw-grid-cols-6 tw-gap-3 tw-mb-4">
+  <div *ngIf="resumen" class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-6 tw-gap-3 tw-mb-4">
     <div class="kpi"><span>Recaudado</span><strong class="tw-text-green-600">${{ resumen.total_recaudado | number:'1.2-2' }}</strong></div>
     <div class="kpi"><span>Por cobrar</span><strong>${{ resumen.total_pendiente | number:'1.2-2' }}</strong></div>
     <div class="kpi kpi-alerta"><span>Vencido</span><strong class="tw-text-red-700">${{ resumen.total_vencido | number:'1.2-2' }}</strong><small>{{ resumen.cuotas_vencidas }} cuota(s) · {{ resumen.estudiantes_morosos }} estudiante(s)</small></div>
@@ -182,11 +182,23 @@
       </p-inputNumber>
       <small *ngIf="errorMontoPago" class="tw-text-red-600">{{ errorMontoPago }}</small>
       </div>
+
+      <div class="form-field tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-font-medium tw-text-sm">Método de Pago</label>
+        <p-select
+          [options]="metodoPagoOptions"
+          [(ngModel)]="metodoPagoSeleccionado"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="tw-w-full"
+          appendTo="body">
+        </p-select>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cancelar" icon="pi pi-times" class="p-button-text" (click)="cerrarModal()"></button>
-      <button pButton type="button" label="Confirmar Pago" icon="pi pi-check" [disabled]="procesandoPago" [loading]="procesandoPago" (click)="confirmarPago()"></button>
+      <button pButton type="button" label="Confirmar Pago" icon="pi pi-check" [disabled]="procesandoPago || !!errorMontoPago" [loading]="procesandoPago" (click)="confirmarPago()"></button>
     </ng-template>
   </p-dialog>
 
@@ -209,6 +221,11 @@
           styleClass="tw-w-full" 
           appendTo="body">
         </p-select>
+      </div>
+
+      <div class="form-field tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-font-medium tw-text-sm">Concepto (opcional)</label>
+        <input type="text" pInputText [(ngModel)]="nuevaObligacion.concepto" placeholder="Ej: Uniforme de cocina, Kit de cuchillos..." class="tw-w-full" />
       </div>
 
       <div class="form-field tw-flex tw-flex-col tw-gap-1">
@@ -260,7 +277,7 @@
           </p>
           <ul class="tw-list-disc tw-pl-4">
             <li *ngFor="let err of resumenImportacion.errores">
-              Fila {{ err.fila }}: {{ err.error }}
+              Fila {{ err.fila }}: {{ err.motivo || err.error }}
             </li>
           </ul>
         </div>

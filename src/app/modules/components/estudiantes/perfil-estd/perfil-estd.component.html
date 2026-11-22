@@ -21,7 +21,7 @@
     <!-- Columna izquierda: tarjeta principal -->
     <p-card styleClass="profile-main">
       <div class="avatar-section">
-        <p-avatar [label]="(perfil.nombre[0] + perfil.apellido[0]).toUpperCase()" size="xlarge" shape="circle" styleClass="nova-avatar"></p-avatar>
+        <p-avatar [label]="((perfil.nombre?.trim()?.[0] || '') + (perfil.apellido?.trim()?.[0] || '') || 'NC').toUpperCase()" size="xlarge" shape="circle" styleClass="nova-avatar"></p-avatar>
         <p-tag [severity]="perfil.activo ? 'success' : 'secondary'" [value]="perfil.activo ? 'Activo' : 'Inactivo'"></p-tag>
       </div>
 

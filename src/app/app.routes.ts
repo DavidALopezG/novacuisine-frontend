@@ -17,7 +17,7 @@ import { HorarioClaseComponent } from './modules/components/estudiantes/horario-
  import { RecetarioMaestroComponent } from './modules/components/docente/recetario-maestro/recetario-maestro.component';
  import { PerfilDocenteComponent } from './modules/components/docente/perfil-docente/perfil-docente.component';
 import { TitulacionesComponent } from './modules/components/titulaciones/titulaciones.component';
-import { AsignaturasComponent } from './modules/components/asignaturas/asignaturas.component';
+import { ParametrosComponent } from './modules/components/parametros/parametros.component';
 import { GestionHorariosComponent } from './modules/components/docente/gestion-horarios/gestion-horarios.component';
 import { authGuard } from './guards/auth.guard';
 import { noAuthGuard } from './guards/no-auth.guard';
@@ -29,28 +29,28 @@ export const routes: Routes = [
     component: DashboardComponent,
     children: [
       { path: 'inicio', component: InicioGeneralComponent },
-      // Rutas Admin
-      { path: 'cobros', component: CobrosGestionComponent },
-      { path: 'usuarios', component: UsuariosComponent },
-      { path: 'estudiantes', component: EstudiantesComponent },
-      { path: 'reportes', component: ReportesComponent },
-      { path: 'titulaciones', component: TitulacionesComponent },
-      { path: 'asignaturas', component: AsignaturasComponent },
+      // Rutas Admin (Rol 1)
+      { path: 'cobros', component: CobrosGestionComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'usuarios', component: UsuariosComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'estudiantes', component: EstudiantesComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'reportes', component: ReportesComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'titulaciones', component: TitulacionesComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'asignaturas', redirectTo: 'titulaciones', pathMatch: 'full' },
+      { path: 'parametros', component: ParametrosComponent, canActivate: [authGuard], data: { roles: [1] } },
 
-      // Rutas Docente (Rol 2)
-       { path: 'mis-grupos', component: MisGruposComponent },
-       { path: 'recetario-maestro', component: RecetarioMaestroComponent },
-       { path: 'perfil-docente', component: PerfilDocenteComponent },
-      // { path: 'evaluaciones', component: CalificacionesComponent },
+      // Rutas Docente (Rol 2) y compartidas con Admin (Rol 1)
+      { path: 'mis-grupos', component: MisGruposComponent, canActivate: [authGuard], data: { roles: [2] } },
+      { path: 'recetario-maestro', component: RecetarioMaestroComponent, canActivate: [authGuard], data: { roles: [1, 2] } },
+      { path: 'perfil-docente', component: PerfilDocenteComponent, canActivate: [authGuard], data: { roles: [2] } },
 
       // 📅 Gestión de horarios: compartida por Admin (gestiona todos) y Docente (gestiona los suyos)
-      { path: 'gestion-horarios', component: GestionHorariosComponent },
+      { path: 'gestion-horarios', component: GestionHorariosComponent, canActivate: [authGuard], data: { roles: [1, 2] } },
 
-      // 🎓 Rutas Estudiante (Debes crear estos componentes)
-      { path: 'perfil', component: PerfilEstdComponent },
-      { path: 'mis-recetas', component: MisRecetasEstdComponent },
-      { path: 'mi-cuenta', component: EstadoCuentaEstudianteComponent },
-      { path: 'horarios', component: HorarioClaseComponent },
+      // 🎓 Rutas Estudiante (Rol 3)
+      { path: 'perfil', component: PerfilEstdComponent, canActivate: [authGuard], data: { roles: [3] } },
+      { path: 'mis-recetas', component: MisRecetasEstdComponent, canActivate: [authGuard], data: { roles: [3] } },
+      { path: 'mi-cuenta', component: EstadoCuentaEstudianteComponent, canActivate: [authGuard], data: { roles: [3] } },
+      { path: 'horarios', component: HorarioClaseComponent, canActivate: [authGuard], data: { roles: [3] } },
 
       { path: '', redirectTo: 'inicio', pathMatch: 'full' }
     ]

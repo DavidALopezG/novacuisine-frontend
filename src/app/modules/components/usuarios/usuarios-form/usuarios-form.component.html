@@ -122,16 +122,20 @@
       <div class="form-field tw-col-span-2">
         <label>Rol</label>
         <p-select
-          [options]="rolOptions"
+          [options]="rolOptionsDisponibles"
           formControlName="rol_id"
           optionLabel="label"
           optionValue="value"
+          [disabled]="editando && rolOriginalEdicion === 3"
           styleClass="tw-w-full"
           appendTo="body">
         </p-select>
+        <small *ngIf="editando && rolOriginalEdicion === 3" class="tw-text-gray-500">
+          El rol de un estudiante está vinculado a su expediente académico.
+        </small>
       </div>
 
-      <div class="form-field tw-col-span-2" *ngIf="usuarioForm.value.rol_id == 3">
+      <div class="form-field tw-col-span-2" *ngIf="!editando && usuarioForm.value.rol_id == 3">
         <label>Titulación</label>
         <p-select
           [options]="titulacionOptions"

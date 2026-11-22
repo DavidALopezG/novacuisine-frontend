@@ -6,6 +6,7 @@ import { EstudiantesService } from '../../../../services/estudiantes/estudiantes
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 import { TitulacionesService } from '../../../../services/titulaciones/titulaciones.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { APP_CONFIG } from '../../../../config/app.config.env';
 import { PlanPagosDialogComponent } from '../plan-pagos-dialog/plan-pagos-dialog.component';
 import { EstadoCuentaDialogComponent } from '../estado-cuenta-dialog/estado-cuenta-dialog.component';
@@ -132,9 +133,17 @@ export class CobrosGestionComponent implements OnInit {
   }
 
   creandoObligacion = false;
+  metodoPagoSeleccionado = 'EFECTIVO';
+  metodoPagoOptions = [
+    { label: 'Efectivo', value: 'EFECTIVO' },
+    { label: 'Transferencia Bancaria', value: 'TRANSFERENCIA' },
+    { label: 'Deuna / Pago Móvil', value: 'DEUNA' },
+    { label: 'Otro', value: 'OTRO' }
+  ];
 
   nuevaObligacion = {
     estudiante_id: 0,
+    concepto: '',
     monto_total: 0,
     fecha_vencimiento: ''
   };
@@ -148,6 +157,7 @@ export class CobrosGestionComponent implements OnInit {
     private cobrosService: CobrosService,
     private estudiantesService: EstudiantesService,
     private titulacionesService: TitulacionesService,
+    private parametrosService: ParametrosService,
     private notif: NotificacionService
   ) {}
 
@@ -157,6 +167,14 @@ export class CobrosGestionComponent implements OnInit {
     this.cargarResumen();
     this.titulacionesService.obtenerTitulaciones().subscribe({
       next: (t) => (this.titulaciones = t),
+      error: () => {}
+    });
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat: any) => {
+        if (cat?.metodos_pago?.length) {
+          this.metodoPagoOptions = cat.metodos_pago.map((m: string) => ({ label: m, value: m }));
+        }
+      },
       error: () => {}
     });
   }
@@ -302,6 +320,7 @@ export class CobrosGestionComponent implements OnInit {
     // El API devuelve NUMERIC como texto ("100.10"): restar directo arrastra ruido binario
     // (0.30 - 0.10 = 0.19999999999999998) y la validación de 2 decimales rechazaba el pago sugerido.
     this.montoPago = Math.round((Number(o.monto_total) - Number(o.monto_pagado)) * 100) / 100;
+    this.metodoPagoSeleccionado = 'EFECTIVO';
     this.mostrarModalPago = true;
   }
 confirmarPago(): void {
@@ -325,7 +344,8 @@ confirmarPago(): void {
 
   const pagoData = {
     obligacion_id: this.obligacionSeleccionada.obligacion_id,
-    monto_pago: monto
+    monto_pago: monto,
+    metodo_pago: this.metodoPagoSeleccionado
   };
 
   this.procesandoPago = true;
@@ -334,8 +354,7 @@ confirmarPago(): void {
       this.procesandoPago = false;
       this.notif.exito('Pago registrado correctamente.');
       this.cerrarModal();
-      this.cargarObligaciones();
-      this.cargarEstudiantes();
+      this.refrescarTodo();
     },
     error: (err) => {
       this.procesandoPago = false;
@@ -345,7 +364,7 @@ confirmarPago(): void {
   });
 }
   abrirModalNuevaObligacion(): void {
-    this.nuevaObligacion = { estudiante_id: 0, monto_total: 0, fecha_vencimiento: '' };
+    this.nuevaObligacion = { estudiante_id: 0, concepto: '', monto_total: 0, fecha_vencimiento: '' };
     this.mostrarModalObligacion = true;
   }
 
@@ -376,13 +395,23 @@ confirmarPago(): void {
       return;
     }
 
+    const est = this.estudiantes.find(x => String(x.estudiante_id) === String(this.nuevaObligacion.estudiante_id));
+    const tit = est ? this.titulaciones.find(x => x.titulacion_id === est.titulacion_id) : null;
+    const maxMeses = (tit && Number(tit.duracion_meses) > 0) ? Number(tit.duracion_meses) : 12;
+    const fechaMax = new Date(d.getFullYear(), d.getMonth() + maxMeses, d.getDate());
+    const limiteStr = `${fechaMax.getFullYear()}-${String(fechaMax.getMonth() + 1).padStart(2, '0')}-${String(fechaMax.getDate()).padStart(2, '0')}`;
+    if (this.nuevaObligacion.fecha_vencimiento > limiteStr) {
+      this.notif.advertencia(`La fecha de vencimiento supera la duración de la titulación del estudiante (${maxMeses} meses, máximo hasta ${limiteStr}).`);
+      return;
+    }
+
     this.creandoObligacion = true;
     this.cobrosService.crearObligacion(this.nuevaObligacion).subscribe({
       next: () => {
         this.creandoObligacion = false;
         this.notif.exito('Obligación creada correctamente');
         this.cerrarModal();
-        this.cargarObligaciones();
+        this.refrescarTodo();
       },
       error: (err) => {
         this.creandoObligacion = false;
@@ -414,7 +443,7 @@ confirmarPago(): void {
         this.importando = false;
         this.resumenImportacion = res;
         this.notif.exito('Importación procesada');
-        this.cargarObligaciones();
+        this.refrescarTodo();
       },
       error: (err) => {
         this.importando = false;
@@ -444,8 +473,7 @@ confirmarPago(): void {
     this.cobrosService.aprobarComprobante(o.obligacion_id).subscribe({
       next: (res) => {
         this.notif.exito(res?.message || 'Comprobante aprobado y pago aplicado.');
-        this.cargarObligaciones();
-        this.cargarEstudiantes();
+        this.refrescarTodo();
       },
       error: (err) => {
         console.error('Error al aprobar comprobante:', err);
@@ -459,7 +487,7 @@ confirmarPago(): void {
     this.cobrosService.rechazarComprobante(o.obligacion_id, observacion).subscribe({
       next: () => {
         this.notif.exito('Comprobante rechazado.');
-        this.cargarObligaciones();
+        this.refrescarTodo();
       },
       error: (err) => {
         console.error('Error al rechazar comprobante:', err);

@@ -16,6 +16,25 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/auth/login`, { email, contrasena: contrasena });
   }
 
+  // 📧 Paso 1: Solicitar código de recuperación al correo
+  solicitarCodigoRecuperacion(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/auth/recuperar/solicitar`, { email });
+  }
+
+  // 🔢 Paso 2: Verificar código de recuperación recibido en el correo
+  verificarCodigoRecuperacion(email: string, codigo: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/auth/recuperar/verificar`, { email, codigo });
+  }
+
+  // 🔑 Paso 3: Restablecer contraseña con el código verificado
+  restablecerContrasena(email: string, codigo: string, nueva_contrasena: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/auth/recuperar/restablecer`, {
+      email,
+      codigo,
+      nueva_contrasena
+    });
+  }
+
   // 🧾 Registro
   register(userData: any): Observable<any> {
     const payload = {

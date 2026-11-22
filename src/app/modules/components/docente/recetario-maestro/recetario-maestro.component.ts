@@ -31,6 +31,7 @@ interface Receta {
   nombre: string;
   porciones: number;
   tiempo_prep_min: number;
+  usuario_creador_id?: string | number;
   asignatura_id: number | null;
   nombre_asignatura: string | null;
   autor: string;
@@ -106,11 +107,14 @@ export class RecetarioMaestroComponent implements OnInit {
   mostrarModalReceta = false;
   modoEdicion = false;
   recetaSeleccionadaId: number | null = null;
+  usuarioActualId: string = '';
+  esAdminReceta = false;
 
   formReceta = {
     nombre: '',
     porciones: 1,
     tiempo_prep_min: 0,
+    precio_venta_sugerido: 0,
     asignatura_id: null as number | null
   };
 
@@ -156,10 +160,24 @@ export class RecetarioMaestroComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        this.usuarioActualId = String(payload.id || '');
+        this.esAdminReceta = Number(payload.rol) === 1;
+      }
+    } catch {}
     this.cargarAsignaturas();
     this.cargarRecetas();
     this.cargarCatalogoInsumos();
     this.cargarEstudiantes();
+  }
+
+  puedeModificarReceta(receta: Receta): boolean {
+    if (this.esAdminReceta) return true;
+    if (!receta.usuario_creador_id || !this.usuarioActualId) return true;
+    return String(receta.usuario_creador_id) === String(this.usuarioActualId);
   }
 
   // ─────────────────── CARGA DE DATOS ─────────────────────
@@ -233,7 +251,7 @@ export class RecetarioMaestroComponent implements OnInit {
   abrirModalNuevaReceta(): void {
     this.modoEdicion = false;
     this.recetaSeleccionadaId = null;
-    this.formReceta = { nombre: '', porciones: 1, tiempo_prep_min: 0, asignatura_id: null };
+    this.formReceta = { nombre: '', porciones: 1, tiempo_prep_min: 0, precio_venta_sugerido: 0, asignatura_id: null };
     this.ingredientesNuevaReceta = [];
     this.pasosNuevaReceta = [];
     this.nuevoPasoTextoNueva = '';
@@ -248,6 +266,7 @@ export class RecetarioMaestroComponent implements OnInit {
       nombre: receta.nombre,
       porciones: receta.porciones,
       tiempo_prep_min: receta.tiempo_prep_min,
+      precio_venta_sugerido: Number(receta.precio_venta_sugerido || 0),
       asignatura_id: receta.asignatura_id
     };
     this.mostrarModalReceta = true;

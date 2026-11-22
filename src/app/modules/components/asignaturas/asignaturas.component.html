@@ -128,7 +128,7 @@
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
-      <button pButton type="button" label="Guardar" icon="pi pi-check" (click)="guardarAsignatura()"></button>
+      <button pButton type="button" label="Guardar" icon="pi pi-check" [loading]="guardando" [disabled]="guardando" (click)="guardarAsignatura()"></button>
     </ng-template>
   </p-dialog>
 

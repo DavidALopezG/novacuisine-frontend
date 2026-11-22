@@ -19,15 +19,14 @@ export class EstudiantesService {
   }
 
   // Obtener recetas y saldos de un estudiante específico
-  getPerfilCompleto(id: number): Observable<any> {
+  getPerfilCompleto(id: string | number): Observable<any> {
     return this.http.get<any>(`${this.url}/${id}/detalle`);
   }
 
-  // Método para la tabla intermediaria
-  asignarReceta(estudianteId: number, recetaId: number): Observable<any> {
-    return this.http.post(`${this.url}/asignar-receta`, { 
-      estudiante_id: estudianteId, 
-      receta_id: recetaId 
+  // Asignar receta al estudiante (usa el endpoint real de /api/recetas/:id/asignar)
+  asignarReceta(estudianteId: string | number, recetaId: number): Observable<any> {
+    return this.http.post(`${APP_CONFIG.apiUrl}/recetas/${recetaId}/asignar`, {
+      estudiante_id: estudianteId
     });
   }
 
@@ -35,12 +34,16 @@ export class EstudiantesService {
     return this.http.post(this.url, data);
   }
 
-  actualizarEstudiante(id: number, data: any): Observable<any> {
+  actualizarEstudiante(id: string | number, data: any): Observable<any> {
     return this.http.put(`${this.url}/${id}`, data);
   }
 
+  eliminarEstudiante(id: string | number): Observable<any> {
+    return this.http.delete(`${this.url}/${id}`);
+  }
+
   // 📷 Foto tipo carnet (requisito de inscripción institucional)
-  subirFoto(id: number, archivo: File): Observable<any> {
+  subirFoto(id: string | number, archivo: File): Observable<any> {
     const formData = new FormData();
     formData.append('foto', archivo);
     return this.http.post(`${this.url}/${id}/foto`, formData);

@@ -270,33 +270,36 @@
   
   /* Responsive */
   @media (max-width: 768px) {
-    .container {
+    .login-container .container {
       width: 100%;
-      min-height: 100vh;
-      border-radius: 0;
+      max-width: 440px;
+      min-height: auto;
+      border-radius: 14px;
     }
     
-    .form-container {
+    .login-container .form-container {
       width: 100%;
+      position: relative;
+      height: auto;
     }
     
-    .overlay-container {
+    .login-container .overlay-container {
       display: none;
     }
     
-    .sign-up-container,
-    .sign-in-container {
+    .login-container .sign-up-container,
+    .login-container .sign-in-container {
       width: 100%;
     }
     
-    .container.right-panel-active .sign-in-container,
-    .container.right-panel-active .sign-up-container {
+    .login-container .container.right-panel-active .sign-in-container,
+    .login-container .container.right-panel-active .sign-up-container {
       transform: none;
     }
   }
 
   html, body {
-    overflow: hidden; /* Evita scrolls dobles: el scroll real vive en .content del dashboard */
+    overflow-x: hidden;
   }
 
   /* ------------------------------------------------------------------------
@@ -309,4 +312,151 @@
 
   .nova-toolbar .p-inputtext {
     min-width: 220px;
+  }
+
+  /* ========================================================================
+     📱 SISTEMA RESPONSIVE GLOBAL (Móviles y Tablets)
+     ======================================================================== */
+  .p-datatable-table-container {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (max-width: 768px) {
+    /* Contenedores principales de cada módulo con padding compacto en celular */
+    .gestion-usuarios,
+    .gestion-cobros-container,
+    .gestion-cobros,
+    .gestion-estudiantes,
+    .titulaciones-container,
+    .horarios-container,
+    .recetario-container,
+    .reportes-container,
+    .grupos-container,
+    .perfil-container,
+    .asignaturas-container,
+    .cuenta-container,
+    .horario-container,
+    .estudiante-container {
+      padding: 14px 12px !important;
+    }
+
+    /* Toolbars de módulos: apilar título y botones de acción */
+    .nova-toolbar.p-toolbar {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 12px !important;
+      padding: 12px 14px !important;
+    }
+
+    .nova-toolbar .p-toolbar-start,
+    .nova-toolbar .p-toolbar-end {
+      width: 100% !important;
+      justify-content: flex-start !important;
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+    }
+
+    .nova-toolbar .p-toolbar-end > div {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+
+    .nova-toolbar-icon {
+      font-size: 1.3rem !important;
+      padding: 10px !important;
+    }
+
+    .nova-toolbar-title {
+      font-size: 1.1rem !important;
+    }
+
+    .nova-toolbar-subtitle {
+      font-size: 0.78rem !important;
+    }
+
+    .nova-toolbar .p-inputtext {
+      min-width: 0 !important;
+      width: 100% !important;
+    }
+
+    /* Barras de búsqueda y filtros */
+    .filter-bar {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+    }
+
+    .filter-bar .category-select,
+    .filter-bar .p-select {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    /* Modales (p-dialog y p-confirmDialog) adaptados a pantallas móviles */
+    .p-dialog {
+      width: 95vw !important;
+      max-width: 95vw !important;
+      margin: 0.5rem !important;
+      max-height: 92dvh !important;
+    }
+
+    .p-dialog .p-dialog-header {
+      padding: 14px 16px !important;
+    }
+
+    .p-dialog .p-dialog-title {
+      font-size: 1.05rem !important;
+    }
+
+    .p-dialog .p-dialog-content {
+      padding: 0 16px 14px !important;
+    }
+
+    .p-dialog .p-dialog-footer {
+      padding: 10px 16px 14px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+      justify-content: flex-end !important;
+    }
+
+    /* Formularios en grilla dentro de modales y vistas */
+    .form-grid,
+    .form-row,
+    .filtros-grid {
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+    }
+
+    .tw-col-span-2 {
+      grid-column: span 1 / span 1 !important;
+    }
+
+    .selector-ingrediente,
+    .selector-matricula {
+      flex-wrap: wrap !important;
+    }
+
+    .selector-ingrediente > *,
+    .selector-matricula > * {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    /* Tablas y paginadores en móvil */
+    .p-datatable .p-datatable-thead > tr > th,
+    .p-datatable .p-datatable-tbody > tr > td {
+      padding: 8px 10px !important;
+      font-size: 0.82rem !important;
+    }
+
+    .p-paginator {
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      padding: 8px 4px !important;
+    }
   }
