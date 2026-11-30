@@ -19,7 +19,7 @@ export const LOCAL_BACKEND_URL = 'http://localhost:3000';
  * Puedes cambiarla aquí o definir la variable BACKEND_URL en el servicio
  * de frontend en Railway (server.js la inyecta automáticamente).
  */
-export const CLOUD_BACKEND_URL = 'https://wsnova-production.up.railway.app';
+export const CLOUD_BACKEND_URL = 'https://novacuisine-production.up.railway.app';
 
 function resolverBackendBaseUrl(): string {
   const win = typeof window !== 'undefined' ? (window as any) : undefined;

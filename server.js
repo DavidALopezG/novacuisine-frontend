@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = parseInt(process.env.PORT || '4200', 10);
-const BACKEND_URL = (process.env.BACKEND_URL || process.env.API_URL || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
+const BACKEND_URL = (process.env.BACKEND_URL || process.env.API_URL || 'https://novacuisine-production.up.railway.app').trim().replace(/\/+$/, '').replace(/\/api$/, '');
 const APP_MODE = (process.env.APP_MODE || 'auto').trim();
 
 const distBrowser = path.join(__dirname, 'dist', 'novacuisine-frontend', 'browser');
