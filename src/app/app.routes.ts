@@ -43,10 +43,10 @@ export const routes: Routes = [
       { path: 'recetario-maestro', component: RecetarioMaestroComponent, canActivate: [authGuard], data: { roles: [1, 2] } },
       { path: 'perfil-docente', component: PerfilDocenteComponent, canActivate: [authGuard], data: { roles: [2] } },
 
-      // 📅 Gestión de horarios: compartida por Admin (gestiona todos) y Docente (gestiona los suyos)
+      // Gestión de horarios: compartida por Admin (gestiona todos) y Docente (gestiona los suyos)
       { path: 'gestion-horarios', component: GestionHorariosComponent, canActivate: [authGuard], data: { roles: [1, 2] } },
 
-      // 🎓 Rutas Estudiante (Rol 3)
+      // Rutas Estudiante (Rol 3)
       { path: 'perfil', component: PerfilEstdComponent, canActivate: [authGuard], data: { roles: [3] } },
       { path: 'mis-recetas', component: MisRecetasEstdComponent, canActivate: [authGuard], data: { roles: [3] } },
       { path: 'mi-cuenta', component: EstadoCuentaEstudianteComponent, canActivate: [authGuard], data: { roles: [3] } },
@@ -56,4 +56,5 @@ export const routes: Routes = [
     ]
   },
   { path: '', redirectTo: '/login', pathMatch: 'full' },
+  { path: '**', redirectTo: '/login' }
 ];

@@ -11,7 +11,7 @@ export class CobrosService {
 
   constructor(private http: HttpClient) { }
 
-  // 🔑 NECESARIO: Definición correcta del método GET
+  // NECESARIO: Definición correcta del método GET
   obtenerObligaciones(): Observable<any> {
     return this.http.get(`${this.apiUrl}/obligaciones`);
   }
@@ -25,19 +25,19 @@ export class CobrosService {
     return this.http.put(`${this.apiUrl}/pagar`, pagoData);
   }
 
-  // 📥 Importación masiva de obligaciones desde un archivo Excel
+  // Importación masiva de obligaciones desde un archivo Excel
   importarObligacionesExcel(archivo: File): Observable<any> {
     const formData = new FormData();
     formData.append('archivo', archivo);
     return this.http.post(`${this.apiUrl}/obligaciones/importar-excel`, formData);
   }
 
-  // 🎓 Estado de cuenta real del estudiante autenticado
+  // Estado de cuenta real del estudiante autenticado
   obtenerMisObligaciones(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/mis-obligaciones`);
   }
 
-  // 📤 Estudiante sube el comprobante de su pago (transferencia/Deuna)
+  // Estudiante sube el comprobante de su pago (transferencia/Deuna)
   subirComprobante(obligacionId: number, archivo: File, montoDeclarado: number): Observable<any> {
     const formData = new FormData();
     formData.append('comprobante', archivo);
@@ -45,12 +45,19 @@ export class CobrosService {
     return this.http.post(`${this.apiUrl}/obligaciones/${obligacionId}/comprobante`, formData);
   }
 
-  // ✅ Admin aprueba el comprobante (aplica el pago)
+  // Descarga autenticada (JWT) del comprobante de pago como Blob
+  obtenerArchivoComprobante(obligacionId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/obligaciones/${obligacionId}/comprobante`, {
+      responseType: 'blob'
+    });
+  }
+
+  // Admin aprueba el comprobante (aplica el pago)
   aprobarComprobante(obligacionId: number): Observable<any> {
     return this.http.put(`${this.apiUrl}/obligaciones/${obligacionId}/comprobante/aprobar`, {});
   }
 
-  // ❌ Admin rechaza el comprobante
+  // Admin rechaza el comprobante
   rechazarComprobante(obligacionId: number, observacion?: string): Observable<any> {
     return this.http.put(`${this.apiUrl}/obligaciones/${obligacionId}/comprobante/rechazar`, { observacion });
   }

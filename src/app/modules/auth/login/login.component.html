@@ -11,7 +11,7 @@
                         [class.active]="vistaPanelDerecho === 'recuperar'"
                         (click)="cambiarVistaPanel('recuperar')"
                     >
-                        🔑 Recuperar Contraseña
+                        <i class="pi pi-key"></i> Recuperar Contraseña
                     </button>
                     <button
                         type="button"
@@ -19,7 +19,7 @@
                         [class.active]="vistaPanelDerecho === 'info'"
                         (click)="cambiarVistaPanel('info')"
                     >
-                        ℹ️ Credenciales Nuevas
+                        <i class="pi pi-info-circle"></i> Credenciales Nuevas
                     </button>
                 </div>
 
@@ -33,12 +33,18 @@
                     <!-- Indicador de pasos -->
                     <div class="recovery-stepper">
                         <div class="stepper-item" [class.active]="pasoRecuperacion === 1" [class.completed]="pasoRecuperacion > 1">
-                            <span class="stepper-circle">{{ pasoRecuperacion > 1 ? '✓' : '1' }}</span>
+                            <span class="stepper-circle">
+                                <i *ngIf="pasoRecuperacion > 1" class="pi pi-check"></i>
+                                <ng-container *ngIf="pasoRecuperacion <= 1">1</ng-container>
+                            </span>
                             <span class="stepper-label">Correo</span>
                         </div>
                         <div class="stepper-line" [class.completed]="pasoRecuperacion > 1"></div>
                         <div class="stepper-item" [class.active]="pasoRecuperacion === 2" [class.completed]="pasoRecuperacion > 2">
-                            <span class="stepper-circle">{{ pasoRecuperacion > 2 ? '✓' : '2' }}</span>
+                            <span class="stepper-circle">
+                                <i *ngIf="pasoRecuperacion > 2" class="pi pi-check"></i>
+                                <ng-container *ngIf="pasoRecuperacion <= 2">2</ng-container>
+                            </span>
                             <span class="stepper-label">Código</span>
                         </div>
                         <div class="stepper-line" [class.completed]="pasoRecuperacion > 2"></div>
@@ -81,18 +87,7 @@
                     <!-- PASO 2: Ingresar el código recibido en el correo -->
                     <form *ngIf="pasoRecuperacion === 2" [formGroup]="verificarForm" (ngSubmit)="onVerificarCodigo()" class="recovery-form">
                         <div class="target-email-pill">
-                            <span>📧 Código enviado a: <strong>{{ emailRecuperacion }}</strong></span>
-                        </div>
-
-                        <!-- Aviso en modo simulado (cuando no hay servidor SMTP configurado en .env) -->
-                        <div *ngIf="codigoSimulado" class="simulated-code-banner">
-                            <div>
-                                <strong>Modo Demostración (sin SMTP):</strong>
-                                <span>Código generado: <code class="sim-code">{{ codigoSimulado }}</code></span>
-                            </div>
-                            <button type="button" class="btn-autofill-code" (click)="usarCodigoSimulado()">
-                                Usar código
-                            </button>
+                            <span><i class="pi pi-envelope"></i> Código enviado a: <strong>{{ emailRecuperacion }}</strong></span>
                         </div>
 
                         <div class="input-group-nova">
@@ -131,7 +126,7 @@
                     <!-- PASO 3: Ingresar nueva contraseña -->
                     <form *ngIf="pasoRecuperacion === 3" [formGroup]="restablecerForm" (ngSubmit)="onRestablecerContrasena()" class="recovery-form">
                         <div class="verified-badge-pill">
-                            ✓ Código verificado para <strong>{{ emailRecuperacion }}</strong>
+                            <i class="pi pi-check"></i> Código verificado para <strong>{{ emailRecuperacion }}</strong>
                         </div>
 
                         <div class="input-group-nova">
@@ -312,7 +307,7 @@
                         ¿Eres nuevo y aún no tienes credenciales?
                     </button>
                     <div class="security-note">
-                        🔒 Sistema protegido con verificación por código temporal y control de acceso por roles.
+                        <i class="pi pi-lock"></i> Sistema protegido con verificación por código temporal y control de acceso por roles.
                     </div>
                 </div>
             </div>

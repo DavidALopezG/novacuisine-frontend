@@ -143,8 +143,8 @@ export class GestionHorariosComponent implements OnInit {
   guardandoMatricula = false;
   estadoAcademicoOptions = [
     { label: 'Cursando', value: 'CURSANDO' },
-    { label: 'Aprobado ✓', value: 'APROBADO' },
-    { label: 'Reprobado ✗', value: 'REPROBADO' }
+    { label: 'Aprobado', value: 'APROBADO' },
+    { label: 'Reprobado', value: 'REPROBADO' }
   ];
 
   // Solo se puede matricular estudiantes de la misma titulación que la asignatura del grupo,
@@ -200,9 +200,10 @@ export class GestionHorariosComponent implements OnInit {
         if (cat?.periodos_academicos?.length) {
           this.periodosCatalogo = cat.periodos_academicos;
         }
-        if (cat?.config?.periodo_activo) {
-          this.periodoActivoDefault = cat.config.periodo_activo;
-          this.formHorario.periodo_academico = cat.config.periodo_activo;
+        const periodoActivo = cat?.config_general?.periodo_activo || cat?.config?.periodo_activo;
+        if (periodoActivo) {
+          this.periodoActivoDefault = periodoActivo;
+          this.formHorario.periodo_academico = periodoActivo;
         }
       },
       error: () => { /* usa fallback */ }

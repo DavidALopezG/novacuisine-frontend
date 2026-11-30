@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule } from '@angular/forms'; // ✅ Asegúrate de importar esto
+import { ReactiveFormsModule } from '@angular/forms'; // [OK] Asegúrate de importar esto
 import { LoginComponent } from './login/login.component';
 
 
@@ -9,8 +9,8 @@ import { LoginComponent } from './login/login.component';
   ],
   imports: [
     CommonModule,
-    ReactiveFormsModule, // ✅ FALTABA ESTA LÍNEA - Agrégalo aquí
-    LoginComponent // ✅ Importing the standalone component here
+    ReactiveFormsModule, // [OK] FALTABA ESTA LÍNEA - Agrégalo aquí
+    LoginComponent // [OK] Importing the standalone component here
   ],
   exports: [
   ]

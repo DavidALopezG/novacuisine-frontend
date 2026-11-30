@@ -118,7 +118,7 @@
     overflow-x: auto;
   }
 
-  /* 📱 Lista de tarjetas para móviles (oculta en escritorio) */
+  /* Lista de tarjetas para móviles (oculta en escritorio) */
   .movimientos-mobile-list {
     display: none;
     flex-direction: column;

@@ -1,8 +1,8 @@
 <div class="main-layout">
-    <!-- 📱 Barra superior móvil (solo visible en celulares/tablets) -->
+    <!-- Barra superior móvil (solo visible en celulares/tablets) -->
     <header class="mobile-topbar">
         <button type="button" class="mobile-menu-btn" (click)="toggleMenu()" aria-label="Abrir menú">
-            <i class="bi" [ngClass]="menuAbierto ? 'bi-x-lg' : 'bi-list'"></i>
+            <i class="pi" [ngClass]="menuAbierto ? 'pi-times' : 'pi-bars'"></i>
         </button>
         <div class="mobile-brand">
             <span class="mobile-brand-title">Nova Cuisine</span>
@@ -17,7 +17,7 @@
     <aside class="sidebar bg-dark text-light p-3" [class.sidebar-open]="menuAbierto">
         <div class="sidebar-mobile-close d-lg-none">
             <button type="button" class="btn-close-sidebar" (click)="cerrarMenu()" aria-label="Cerrar menú">
-                <i class="bi bi-x-lg"></i>
+                <i class="pi pi-times"></i>
             </button>
         </div>
 
@@ -25,7 +25,7 @@
             <img src="../../../../assets/imagenes/NovalogoBlack.png" alt="Logo Nova Cuisine" class="logo-img img-fluid">
         </div>
 
-        <!-- 👤 Perfil del Usuario -->
+        <!-- Perfil del Usuario -->
         <div class="user-card mb-3 p-2 d-flex align-items-center gap-2">
             <div class="user-avatar">{{ inicial }}</div>
             <div class="user-details overflow-hidden">
@@ -36,75 +36,72 @@
         
         <nav class="nav flex-column gap-1">
             <a routerLink="inicio" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                <i class="bi bi-house-door-fill"></i> Inicio
+                <i class="pi pi-home"></i> Inicio
             </a>
 
             <ng-container *ngIf="isAdmin()">
                 <div class="nav-section-title text-muted small px-3 mt-3 mb-1 text-uppercase">Administración</div>
                 <a routerLink="cobros" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-cash-stack"></i> Gestión de Cobros
+                    <i class="pi pi-wallet"></i> Gestión de Cobros
                 </a>
                 <a routerLink="estudiantes" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-mortarboard-fill"></i> Gestión de Estudiantes
+                    <i class="pi pi-graduation-cap"></i> Gestión de Estudiantes
                 </a>
                 <a routerLink="usuarios" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-people-fill"></i> Gestión de Usuarios
+                    <i class="pi pi-users"></i> Gestión de Usuarios
                 </a>
                 <a routerLink="titulaciones" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-mortarboard-fill"></i> Titulaciones y Malla
+                    <i class="pi pi-sitemap"></i> Titulaciones y Malla
                 </a>
                 <a routerLink="gestion-horarios" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-calendar3"></i> Horarios
+                    <i class="pi pi-calendar"></i> Horarios
                 </a>
                 <a routerLink="recetario-maestro" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-journal-richtext"></i> Recetario Maestro
+                    <i class="pi pi-book"></i> Recetario Maestro
                 </a>
                 <a routerLink="reportes" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-bar-chart-line-fill"></i> Reportes
+                    <i class="pi pi-chart-bar"></i> Reportes
                 </a>
                 <a routerLink="parametros" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-sliders"></i> Parámetros y Correo
+                    <i class="pi pi-sliders-h"></i> Parámetros y Correo
                 </a>
             </ng-container>
 
             <ng-container *ngIf="isDocente()">
                 <div class="nav-section-title text-muted small px-3 mt-3 mb-1 text-uppercase">Docente</div>
                 <a routerLink="perfil-docente" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-person-badge-fill"></i> Mi Perfil
+                    <i class="pi pi-id-card"></i> Mi Perfil
                 </a>
                 <a routerLink="mis-grupos" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-person-video3"></i> Mis Grupos
+                    <i class="pi pi-users"></i> Mis Grupos
                 </a>
                 <a routerLink="recetario-maestro" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-book-half"></i> Recetario Maestro
+                    <i class="pi pi-book"></i> Recetario Maestro
                 </a>
-               <!-- <a routerLink="evaluaciones" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-journal-check"></i> Calificaciones
-                </a>-->
                 <a routerLink="gestion-horarios" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-calendar3"></i> Mi Horario
+                    <i class="pi pi-calendar"></i> Mi Horario
                 </a>
             </ng-container>
 
             <ng-container *ngIf="isEstudiante()">
                 <div class="nav-section-title text-muted small px-3 mt-3 mb-1 text-uppercase">Estudiante</div>
                 <a routerLink="perfil" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-person-badge-fill"></i> Mi Perfil
+                    <i class="pi pi-id-card"></i> Mi Perfil
                 </a>
                 <a routerLink="mis-recetas" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-egg-fried"></i> Mis Recetas
+                    <i class="pi pi-book"></i> Mis Recetas
                 </a>
                 <a routerLink="mi-cuenta" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-receipt"></i> Estado de Cuenta
+                    <i class="pi pi-receipt"></i> Estado de Cuenta
                 </a>
                 <a routerLink="horarios" routerLinkActive="active" class="nav-link text-light d-flex align-items-center gap-2">
-                    <i class="bi bi-calendar-event"></i> Horarios de Clase
+                    <i class="pi pi-calendar"></i> Horarios de Clase
                 </a>
             </ng-container>
 
 
             <button (click)="logout()" class="btn btn-danger d-flex align-items-center justify-content-center gap-2 mx-3">
-                <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                <i class="pi pi-sign-out"></i> Cerrar Sesión
             </button>
         </nav>
     </aside>

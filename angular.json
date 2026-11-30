@@ -32,6 +32,11 @@
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": false
+              },
               "budgets": [
                 {
                   "type": "initial",
@@ -59,9 +64,8 @@
           "options": {
             "proxyConfig": "proxy.conf.json",
             "allowedHosts": [
-              ".trycloudflare.com",
-              "region-dialog-chance-unlike.trycloudflare.com",
-              "localhost"
+              "localhost",
+              "127.0.0.1"
             ]
           },
           "configurations": {

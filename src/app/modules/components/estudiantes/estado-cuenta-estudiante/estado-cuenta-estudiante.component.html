@@ -91,16 +91,22 @@
                   <td>{{ item.saldo_pendiente | currency }}</td>
                   <td><p-tag [severity]="estadoSeverity(item)" [value]="estadoReal(item)"></p-tag></td>
                   <td>
-                    <ng-container [ngSwitch]="item.comprobante_estado">
-                      <p-tag *ngSwitchCase="'PENDIENTE'" severity="warn" value="En revisión"></p-tag>
-                      <p-tag *ngSwitchCase="'RECHAZADO'" severity="danger" value="Rechazado"
+                    <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+                      <p-tag *ngIf="item.comprobante_estado === 'PENDIENTE'" severity="warn" value="En revisión"></p-tag>
+                      <p-tag *ngIf="item.comprobante_estado === 'RECHAZADO'" severity="danger" value="Rechazado"
                         [pTooltip]="item.comprobante_observacion"></p-tag>
-                      <p-tag *ngSwitchCase="'APROBADO'" severity="success" value="Aprobado"></p-tag>
-                      <button *ngSwitchDefault pButton type="button" label="Subir" icon="pi pi-upload"
-                        class="p-button-text p-button-sm" [disabled]="!puedeSubirComprobante(item)"
+                      <p-tag *ngIf="item.comprobante_estado === 'APROBADO'" severity="success" value="Aprobado"></p-tag>
+                      <button *ngIf="puedeSubirComprobante(item)" pButton type="button"
+                        [label]="item.comprobante_estado === 'RECHAZADO' ? 'Reenviar' : (item.comprobante_estado === 'APROBADO' ? 'Subir abono' : 'Subir')"
+                        icon="pi pi-upload"
+                        class="p-button-text p-button-sm"
                         (click)="abrirModalComprobante(item)">
                       </button>
-                    </ng-container>
+                    </div>
+                    <small *ngIf="item.comprobante_estado === 'RECHAZADO' && item.comprobante_observacion"
+                      class="tw-block tw-text-xs tw-text-red-600 tw-mt-1">
+                      {{ item.comprobante_observacion }}
+                    </small>
                   </td>
                 </tr>
               </ng-template>
@@ -116,7 +122,7 @@
             </p-table>
           </div>
 
-          <!-- 📱 Vista de tarjetas para celular (muestra toda la información completa sin recortes) -->
+          <!-- Vista de tarjetas para celular (muestra toda la información completa sin recortes) -->
           <div class="movimientos-mobile-list">
             <div *ngIf="historialPagos.length === 0" class="empty-state">
               <i class="pi pi-inbox"></i>
@@ -162,17 +168,21 @@
                   </strong>
                 </div>
 
-                <div class="mov-accion">
-                  <ng-container [ngSwitch]="item.comprobante_estado">
-                    <p-tag *ngSwitchCase="'PENDIENTE'" severity="warn" value="Comprobante en revisión"></p-tag>
-                    <p-tag *ngSwitchCase="'RECHAZADO'" severity="danger" value="Comprobante rechazado"
-                      [pTooltip]="item.comprobante_observacion"></p-tag>
-                    <p-tag *ngSwitchCase="'APROBADO'" severity="success" value="Comprobante aprobado"></p-tag>
-                    <button *ngSwitchDefault pButton type="button" label="Subir comprobante" icon="pi pi-upload"
-                      class="p-button-outlined p-button-sm" [disabled]="!puedeSubirComprobante(item)"
-                      (click)="abrirModalComprobante(item)">
-                    </button>
-                  </ng-container>
+                <div class="mov-accion tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+                  <p-tag *ngIf="item.comprobante_estado === 'PENDIENTE'" severity="warn" value="Comprobante en revisión"></p-tag>
+                  <p-tag *ngIf="item.comprobante_estado === 'RECHAZADO'" severity="danger" value="Comprobante rechazado"
+                    [pTooltip]="item.comprobante_observacion"></p-tag>
+                  <p-tag *ngIf="item.comprobante_estado === 'APROBADO'" severity="success" value="Comprobante aprobado"></p-tag>
+                  <button *ngIf="puedeSubirComprobante(item)" pButton type="button"
+                    [label]="item.comprobante_estado === 'RECHAZADO' ? 'Reenviar comprobante' : (item.comprobante_estado === 'APROBADO' ? 'Subir nuevo abono' : 'Subir comprobante')"
+                    icon="pi pi-upload"
+                    class="p-button-outlined p-button-sm"
+                    (click)="abrirModalComprobante(item)">
+                  </button>
+                  <small *ngIf="item.comprobante_estado === 'RECHAZADO' && item.comprobante_observacion"
+                    class="tw-w-full tw-text-xs tw-text-red-600">
+                    {{ item.comprobante_observacion }}
+                  </small>
                 </div>
 </div>
 </div>

@@ -10,12 +10,12 @@ export class HorariosService {
 
   constructor(private http: HttpClient) {}
 
-  // 🎓 Estudiante: su propio horario real, según su titulación
+  // Estudiante: su propio horario real, según su titulación
   obtenerMiHorario(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/mi-horario`);
   }
 
-  // 👩‍🏫 Admin/Docente
+  // Admin/Docente
   obtenerHorarios(): Observable<any[]> {
     return this.http.get<any[]>(this.apiUrl);
   }
@@ -32,7 +32,7 @@ export class HorariosService {
     return this.http.delete(`${this.apiUrl}/${id}`);
   }
 
-  // 👥 Matrícula de estudiantes por grupo/horario
+  // Matrícula de estudiantes por grupo/horario
   obtenerEstudiantesDeHorario(horarioId: number): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/${horarioId}/estudiantes`);
   }

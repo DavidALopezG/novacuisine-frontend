@@ -91,7 +91,7 @@ export class MisGruposComponent implements OnInit {
 
   estadoAcademicoOptions = [
     { label: 'Cursando', value: 'CURSANDO' },
-    { label: 'Aprobado ✓', value: 'APROBADO' },
+    { label: 'Aprobado', value: 'APROBADO' },
     { label: 'Reprobado', value: 'REPROBADO' }
   ];
 

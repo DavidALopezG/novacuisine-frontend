@@ -1,311 +1,63 @@
-/* Estilos generales del contenedor */
-.gestion-cobros {
-    padding: 30px;
-    background-color: #f7f9fc;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+/* Estilos del módulo Gestión de Cobros (alineado con PrimeNG Aura + NovaPreset) */
+.gestion-cobros-container {
+  padding: 24px 28px;
 }
 
-h2 {
-    color: #333;
-    border-bottom: 2px solid #b8860b; /* Nova Gold para el título */
-    padding-bottom: 10px;
-    margin-bottom: 25px;
-    font-weight: 600;
+/* Toolbar estándar NovaCuisine */
+.nova-toolbar-icon {
+  font-size: 1.6rem;
+  color: var(--nova-gold, #b8860b);
+  background: rgba(184, 134, 11, 0.1);
+  padding: 12px;
+  border-radius: 12px;
 }
 
-/* 🛑 Estilo para la Alerta de Deuda Crítica (HU-COB-02) */
-.alert-critica {
-    background-color: #ffe0e0; /* Fondo rojo muy claro */
-    color: #cc0000; /* Texto rojo oscuro */
-    border: 1px solid #ff9999;
-    padding: 15px;
-    margin-bottom: 25px;
-    border-radius: 8px;
-    font-weight: 700;
-    text-align: center;
-    box-shadow: 0 2px 4px rgba(204, 0, 0, 0.1);
-    animation: pulse 1.5s infinite alternate; /* Animación sutil */
+.nova-toolbar-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nova-black, #1a1a1a);
+  font-family: 'Playfair Display', serif;
 }
 
-@keyframes pulse {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0.9;
-    }
+.nova-toolbar-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #5f5d61;
 }
 
-/* --- Botones --- */
-.btn-create {
-    background-color: #b8860b; /* Nova Gold */
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 16px;
-    transition: background-color 0.3s;
-    margin-bottom: 20px;
+/* Estructura y formularios */
+.form-field {
+  display: flex;
+  flex-direction: column;
 }
 
-.btn-create:hover {
-    background-color: #9b6e0a;
-}
-
-.logout-btn { /* Si lo tienes en el mismo componente, si no, ignóralo */
-    background-color: #555;
-    color: white;
-}
-
-hr {
-    border: 0;
-    height: 1px;
-    background-color: #ddd;
-    margin: 25px 0;
-}
-
-/* --- Mensajes de Estado --- */
-.loading-message, .error-message, .no-data-message {
-    padding: 15px;
-    border-radius: 5px;
-    text-align: center;
-    font-weight: 500;
-    margin-top: 20px;
-}
-
-.error-message {
-    background-color: #fdd;
-    color: #d8000c;
-    border: 1px solid #f99;
-}
-
-
-/* --- Tabla de Obligaciones --- */
-.tabla-container {
-    overflow-x: auto;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-thead th {
-    background-color: #e9ecef;
-    color: #555;
-    font-weight: 600;
-    padding: 12px 15px;
-    text-align: left;
-    border-bottom: 2px solid #ddd;
-}
-
-tbody td {
-    padding: 12px 15px;
-    border-bottom: 1px solid #eee;
-    vertical-align: middle;
-    font-size: 14px;
-}
-
-tbody tr:hover {
-    background-color: #f0f8ff; /* Resaltar fila al pasar el ratón */
-}
-
-/* --- Resaltado de Filas por Estado --- */
-
-/* Fila para obligaciones vencidas */
-tr.vencida {
-    background-color: #ffedeb; /* Fondo rojo pálido */
-    color: #c0392b; /* Texto más oscuro para visibilidad */
-    font-weight: 500;
-}
-
-/* Fila para obligaciones totalmente pagadas */
-tr.pagado {
-    background-color: #e6ffe6; /* Fondo verde muy claro */
-    color: #27ae60;
-}
-
-/* --- Estilos de las Etiquetas de Estado --- */
-td span {
-    display: inline-block;
-    padding: 4px 8px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 12px;
-    text-transform: uppercase;
-}
-
-.estado-pendiente {
-    background-color: #fff3e0; /* Naranja claro */
-    color: #e67e22; /* Naranja */
-}
-
-.estado-parcial {
-    background-color: #e3f2fd; /* Azul claro */
-    color: #3498db; /* Azul */
-}
-
-.estado-pagado {
-    background-color: #e8f5e9; /* Verde muy claro */
-    color: #27ae60; /* Verde */
-}
-
-/* --- Botón de Acción en la Tabla --- */
-td button {
-    background-color: #3498db;
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 13px;
-    transition: background-color 0.3s;
-}
-
-td button:hover {
-    background-color: #2980b9;
-}
-
-td button:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-}
-
-.modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-  }
-  
-  .modal-content {
-    background: #fff;
-    padding: 1.5rem;
-    border-radius: 10px;
-    width: 90%;
-    max-width: 400px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-  }
-  
-  .modal-content h3 {
-    margin-top: 0;
-    text-align: center;
-  }
-  
-  .modal-actions {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 1rem;
-  }
-  
-  .modal input {
-    width: 100%;
-    margin-bottom: 0.8rem;
-    padding: 0.5rem;
-  }
-  
-
-
-
-/*VERSION DE DISE;O CON BOOSTRAP*/
-
-/* Tamaño de fuentes para encabezados de tabla estilo Dashboard */
-.fs-7 {
-    font-size: 0.8rem;
-    letter-spacing: 0.05rem;
-  }
-  
-  /* Clases sutiles para filas de tablas en lugar de colores chillones */
-  .table-danger-light {
-    background-color: rgba(220, 53, 69, 0.03);
-  }
-  .table-success-light {
-    background-color: rgba(25, 135, 84, 0.02);
-  }
-  
-  /* Modales manuales con comportamiento nativo (Backdrop oscuro) */
-  .custom-modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.5); /* Fondo oscuro translúcido */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1050;
-    backdrop-filter: blur(2px); /* Opcional: efecto difuminado moderno */
-  }
-  
-  .custom-modal-backdrop .modal-dialog {
-    width: 100%;
-    max-width: 500px;
-    margin: 1.75rem;
-  }
-  
-  /* Color personalizado para texto de alertas de advertencia */
-  .text-warning-dark {
-    color: #664d03;
-  }
-  
-  /* Bordes punteados para el "No data state" */
-  .border-dashed {
-    border-style: dashed !important;
-    border-width: 2px !important;
-  }
-
-
-
-  .gestion-cobros-container {
-    padding: 24px 28px;
-  }
-  
-  /* ---------------------------------------------------------------------
-     Toolbar Estándar NovaCuisine
-  --------------------------------------------------------------------- */
-  .nova-toolbar-icon {
-    font-size: 1.6rem;
-    color: var(--nova-gold, #b8860b);
-    background: rgba(184, 134, 11, 0.1);
-    padding: 12px;
-    border-radius: 12px;
-  }
-  
-  .nova-toolbar-title {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--nova-black, #1a1a1a);
-    font-family: 'Playfair Display', serif;
-  }
-  
-  .nova-toolbar-subtitle {
-    margin: 2px 0 0;
-    font-size: 0.85rem;
-    color: #7f8c8d;
-  }
-  
-  /* ---------------------------------------------------------------------
-     Estructura y Formularios
-  --------------------------------------------------------------------- */
-  .form-field {
-    display: flex;
-    flex-direction: column;
-  }
 /* Indicadores del encabezado de cobros */
-.kpi { background:#f8f9fb; border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
-.kpi span { font-size:12px; color:#6b7280; }
-.kpi strong { font-size:18px; }
-.kpi small { font-size:11px; color:#6b7280; }
-.kpi-alerta { background:#fef2f2; border-color:#fecaca; }
+.kpi {
+  background: #f8f9fb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.kpi strong {
+  font-size: 18px;
+}
+
+.kpi small {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.kpi-alerta {
+  background: #fef2f2;
+  border-color: #fecaca;
+}

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 
@@ -14,22 +15,27 @@ import { AuthService } from '../../../services/auth.service';
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   userRole: number | null = null; 
   nombreCompleto: string = '';
   inicial: string = 'U';
   rolNombre: string = 'Usuario';
   menuAbierto: boolean = false;
+  private navSub?: Subscription;
 
   constructor(
     private authService: AuthService,
     private router: Router
   ) {
-    this.router.events
+    this.navSub = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.menuAbierto = false;
       });
+  }
+
+  ngOnDestroy(): void {
+    this.navSub?.unsubscribe();
   }
 
   toggleMenu(): void {
@@ -64,7 +70,7 @@ export class DashboardComponent implements OnInit {
     return this.userRole === 2;
   }
 
-  // 🎓 Nuevo método para estudiantes
+  // Nuevo método para estudiantes
   isEstudiante(): boolean {
     return this.userRole === 3; 
   }

@@ -116,9 +116,11 @@
         </td>
         <td>
           <div *ngIf="o.comprobante_estado === 'PENDIENTE'" class="tw-flex tw-items-center tw-gap-2">
-            <a [href]="urlComprobante(o)" target="_blank" class="tw-text-blue-600 tw-underline tw-text-sm">
-              Ver (${{ o.comprobante_monto_declarado | number:'1.2-2' }})
-            </a>
+            <button pButton type="button" icon="pi pi-eye"
+              [label]="'Ver ($' + (o.comprobante_monto_declarado | number:'1.2-2') + ')'"
+              class="p-button-text p-button-sm"
+              (click)="verComprobante(o)">
+            </button>
             <button pButton type="button" icon="pi pi-check" class="p-button-text p-button-rounded p-button-success p-button-sm"
               pTooltip="Aprobar comprobante" (click)="aprobarComprobante(o)"></button>
             <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-danger p-button-sm"
@@ -302,6 +304,32 @@
 
   <app-estado-cuenta-dialog [(visible)]="mostrarEstadoCuenta" [estudianteId]="estudianteEstadoCuenta"
     (cambiado)="refrescarTodo()"></app-estado-cuenta-dialog>
+
+  <p-dialog
+    [(visible)]="mostrarModalRechazo"
+    [modal]="true"
+    [draggable]="false"
+    [style]="{ width: '440px', maxWidth: '95vw' }"
+    header="Rechazar comprobante de pago">
+    <div *ngIf="obligacionRechazo" class="tw-flex tw-flex-col tw-gap-3 tw-mt-1">
+      <p class="tw-text-sm tw-text-gray-600 tw-m-0">
+        Obligación #{{ obligacionRechazo.obligacion_id }} —
+        <strong>{{ obligacionRechazo.apellido }} {{ obligacionRechazo.nombre }}</strong>
+      </p>
+      <div class="form-field tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-font-medium tw-text-sm">Motivo u observación del rechazo (opcional)</label>
+        <input type="text" pInputText [(ngModel)]="observacionRechazo" maxlength="300"
+          placeholder="Ej: Imagen ilegible, monto no coincide con el estado bancario..." class="tw-w-full" />
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="mostrarModalRechazo = false"></button>
+      <button pButton type="button" label="Rechazar comprobante" icon="pi pi-times" severity="danger"
+        [loading]="procesandoRechazo" [disabled]="procesandoRechazo" (click)="confirmarRechazoComprobante()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmDialog></p-confirmDialog>
 
   <app-config-mora-dialog [(visible)]="mostrarConfigMora" (cambiado)="refrescarTodo()"></app-config-mora-dialog>
 

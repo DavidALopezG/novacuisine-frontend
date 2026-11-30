@@ -37,7 +37,7 @@
     </div>
   </div>
 
-  <app-spinner *ngIf="loading" message="Cargando parámetros del sistema..."></app-spinner>
+  <app-spinner [visible]="loading" texto="Cargando parámetros del sistema..."></app-spinner>
 
   <!-- ═══════════════════════════════════════════════════════════════════
        VISTA 1: CATÁLOGOS DINÁMICOS (Modalidad, Niveles, Tipos, Pagos...)
@@ -319,7 +319,7 @@
       </div>
 
       <div class="tw-mt-6 tw-p-3 tw-bg-amber-50 tw-border tw-border-amber-200 tw-rounded-lg tw-text-xs tw-text-amber-900">
-        <strong>💡 Tip para Gmail:</strong> Activa la verificación en 2 pasos en tu cuenta de Google, genera una <em>Contraseña de aplicación</em> de 16 letras y úsala con <code>smtp.gmail.com</code> (puerto <code>587</code>).
+        <strong><i class="pi pi-lightbulb tw-mr-1"></i>Tip para Gmail:</strong> Activa la verificación en 2 pasos en tu cuenta de Google, genera una <em>Contraseña de aplicación</em> de 16 letras y úsala con <code>smtp.gmail.com</code> (puerto <code>587</code>).
       </div>
     </div>
   </div>

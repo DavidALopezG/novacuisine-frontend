@@ -9,6 +9,8 @@ import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { CobrosService } from '../../../../services/cobros/cobros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 
@@ -18,7 +20,8 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
   selector: 'app-estado-cuenta-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, SelectModule, TagModule, TableModule,
-    TooltipModule, InputNumberModule, InputTextModule],
+    TooltipModule, InputNumberModule, InputTextModule, ConfirmDialogModule],
+  providers: [ConfirmationService],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true" [draggable]="false"
   [style]="{ width: '1100px', maxWidth: '97vw' }" [header]="titulo" (onHide)="visibleChange.emit(false)">
@@ -170,6 +173,27 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
       <button pButton type="button" label="Guardar" icon="pi pi-check" [disabled]="guardandoEdicion || !!errorEdicion" [loading]="guardandoEdicion" (click)="guardarEdicion()"></button>
     </ng-template>
   </p-dialog>
+
+  <!-- Condonar recargo (reemplaza window.prompt) -->
+  <p-dialog [(visible)]="mostrarCondonar" [modal]="true" [style]="{ width: '440px' }" header="Condonar recargo por mora" appendTo="body">
+    <div *ngIf="cuotaCondonar" class="tw-flex tw-flex-col tw-gap-3 tw-mt-1">
+      <p class="tw-text-sm tw-text-gray-600 tw-m-0">
+        Condonar <strong>\${{ cuotaCondonar.recargo_acumulado | number:'1.2-2' }}</strong> de recargo en
+        <strong>{{ cuotaCondonar.concepto || ('#' + cuotaCondonar.obligacion_id) }}</strong>.
+      </p>
+      <div class="tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-medium">Motivo obligatorio (queda registrado en auditoría)</label>
+        <input pInputText [(ngModel)]="motivoCondonar" maxlength="300" placeholder="Ej: Acuerdo de pago aprobado por Dirección..." class="tw-w-full" />
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="mostrarCondonar = false"></button>
+      <button pButton type="button" label="Confirmar condonación" icon="pi pi-check" severity="warn"
+        [disabled]="guardandoCondonar || motivoCondonar.trim().length < 3" [loading]="guardandoCondonar" (click)="confirmarCondonar()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmDialog appendTo="body"></p-confirmDialog>
 </p-dialog>`,
   styles: [`
     .kpi { background:#f8f9fb; border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
@@ -204,7 +228,16 @@ export class EstadoCuentaDialogComponent implements OnChanges {
   guardandoEdicion = false;
   edit: { obligacion_id: number; concepto: string; monto_base: number | null; fecha_vencimiento: string; pagado: number; recargo: number } | null = null;
 
-  constructor(private cobros: CobrosService, private notif: NotificacionService) { }
+  mostrarCondonar = false;
+  guardandoCondonar = false;
+  cuotaCondonar: any = null;
+  motivoCondonar = '';
+
+  constructor(
+    private cobros: CobrosService,
+    private notif: NotificacionService,
+    private confirmacion: ConfirmationService
+  ) { }
 
   ngOnChanges(ch: SimpleChanges): void {
     if (ch['visible'] && this.visible && this.estudianteId !== null) this.cargar();
@@ -309,12 +342,31 @@ export class EstadoCuentaDialogComponent implements OnChanges {
   }
 
   condonar(q: any): void {
-    const motivo = window.prompt(`Condonar $${q.recargo_acumulado} de recargo de "${q.concepto || '#' + q.obligacion_id}".\nMotivo (obligatorio, queda en auditoría):`);
-    if (motivo === null) return;
-    if (motivo.trim().length < 3) { this.notif.advertencia('Indica un motivo de al menos 3 caracteres.'); return; }
-    this.cobros.condonarRecargo(q.obligacion_id, motivo.trim()).subscribe({
-      next: (res) => { this.notif.exito(res?.message || 'Recargo condonado.'); this.cambiado.emit(); this.cargar(); },
-      error: (err) => this.notif.error(err?.error?.error || 'No se pudo condonar.')
+    this.cuotaCondonar = q;
+    this.motivoCondonar = '';
+    this.mostrarCondonar = true;
+  }
+
+  confirmarCondonar(): void {
+    if (!this.cuotaCondonar || this.guardandoCondonar) return;
+    if (this.motivoCondonar.trim().length < 3) {
+      this.notif.advertencia('Indica un motivo de al menos 3 caracteres.');
+      return;
+    }
+    this.guardandoCondonar = true;
+    this.cobros.condonarRecargo(this.cuotaCondonar.obligacion_id, this.motivoCondonar.trim()).subscribe({
+      next: (res) => {
+        this.guardandoCondonar = false;
+        this.mostrarCondonar = false;
+        this.cuotaCondonar = null;
+        this.notif.exito(res?.message || 'Recargo condonado.');
+        this.cambiado.emit();
+        this.cargar();
+      },
+      error: (err) => {
+        this.guardandoCondonar = false;
+        this.notif.error(err?.error?.error || 'No se pudo condonar.');
+      }
     });
   }
 
@@ -367,8 +419,15 @@ export class EstadoCuentaDialogComponent implements OnChanges {
       error: (err) => {
         this.enviandoCorreo = false;
         const tipo = err?.error?.tipo;
-        if (tipo === 'RECIENTE' && window.confirm(`${err.error.error}\n¿Enviarlo de nuevo de todos modos?`)) {
-          this.enviarCorreo(true);
+        if (tipo === 'RECIENTE') {
+          this.confirmacion.confirm({
+            header: 'Reenviar recordatorio',
+            message: `${err.error.error} ¿Deseas enviarlo nuevamente de todos modos?`,
+            icon: 'pi pi-envelope',
+            acceptLabel: 'Reenviar',
+            rejectLabel: 'Cancelar',
+            accept: () => this.enviarCorreo(true)
+          });
           return;
         }
         this.notif.error(err?.error?.error || 'No se pudo enviar el correo.');

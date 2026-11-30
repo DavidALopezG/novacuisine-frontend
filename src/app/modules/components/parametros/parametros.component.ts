@@ -73,7 +73,7 @@ export class ParametrosComponent implements OnInit {
       codigo: 'TIPO_TITULACION',
       titulo: 'Tipos de Programa',
       descripcion: 'Clasificación de programas académicos (ej. Titulación, Certificación, Diplomado).',
-      icono: 'pi pi-Graduation-cap'
+      icono: 'pi pi-graduation-cap'
     },
     {
       codigo: 'METODO_PAGO',

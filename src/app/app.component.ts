@@ -18,5 +18,5 @@ import { ToastComponent } from './shared/toast/toast.component';
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
-  title = 'novacuisine-frontend'; // 👈 agregar propiedad
+  title = 'novacuisine-frontend'; // agregar propiedad
 }

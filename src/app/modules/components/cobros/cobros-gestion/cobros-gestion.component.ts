@@ -13,6 +13,8 @@ import { EstadoCuentaDialogComponent } from '../estado-cuenta-dialog/estado-cuen
 import { ConfigMoraDialogComponent } from '../config-mora-dialog/config-mora-dialog.component';
 
 // Módulos PrimeNG
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
@@ -69,10 +71,12 @@ interface Obligacion {
     SelectModule,
     MessageModule,
     TooltipModule,
+    ConfirmDialogModule,
     PlanPagosDialogComponent,
     EstadoCuentaDialogComponent,
     ConfigMoraDialogComponent
   ],
+  providers: [ConfirmationService],
   templateUrl: './cobros-gestion.component.html',
   styleUrl: './cobros-gestion.component.css'
 })
@@ -153,12 +157,19 @@ export class CobrosGestionComponent implements OnInit {
   importando = false;
   resumenImportacion: { message: string; total_filas: number; insertadas: any[]; errores: any[] } | null = null;
 
+  // Modal rechazo de comprobante (reemplaza window.prompt)
+  mostrarModalRechazo = false;
+  obligacionRechazo: Obligacion | null = null;
+  observacionRechazo = '';
+  procesandoRechazo = false;
+
   constructor(
     private cobrosService: CobrosService,
     private estudiantesService: EstudiantesService,
     private titulacionesService: TitulacionesService,
     private parametrosService: ParametrosService,
-    private notif: NotificacionService
+    private notif: NotificacionService,
+    private confirmacion: ConfirmationService
   ) {}
 
   ngOnInit(): void {
@@ -207,8 +218,15 @@ export class CobrosGestionComponent implements OnInit {
     this.cobrosService.enviarRecordatorio(o.estudiante_id, forzar).subscribe({
       next: (res) => this.notif.exito(res?.message || 'Recordatorio enviado.'),
       error: (err) => {
-        if (err?.error?.tipo === 'RECIENTE' && window.confirm(`${err.error.error}\n¿Enviarlo de nuevo de todos modos?`)) {
-          this.enviarCorreo(o, true);
+        if (err?.error?.tipo === 'RECIENTE') {
+          this.confirmacion.confirm({
+            header: 'Reenviar recordatorio',
+            message: `${err.error.error} ¿Deseas enviarlo nuevamente de todos modos?`,
+            icon: 'pi pi-envelope',
+            acceptLabel: 'Reenviar',
+            rejectLabel: 'Cancelar',
+            accept: () => this.enviarCorreo(o, true)
+          });
           return;
         }
         this.notif.error(err?.error?.error || 'No se pudo enviar el correo.');
@@ -218,19 +236,27 @@ export class CobrosGestionComponent implements OnInit {
 
   notificarMorosos(): void {
     if (this.notificandoMasivo) return;
-    if (!window.confirm('Se enviará un recordatorio por correo a todos los estudiantes con cuotas vencidas (máximo uno cada 24 h por estudiante). ¿Continuar?')) return;
-    this.notificandoMasivo = true;
-    this.cobrosService.enviarRecordatorioMasivo().subscribe({
-      next: (r) => {
-        this.notificandoMasivo = false;
-        const enviados = (r.enviados || 0) + (r.simulados || 0);
-        this.notif.exito(
-          `Correos: ${enviados}${r.simulados ? ' (simulados)' : ''} enviados · ${r.omitidos_recientes} ya avisados hoy · ${r.sin_email} sin correo · ${r.errores} con error.`
-        );
-      },
-      error: (err) => {
-        this.notificandoMasivo = false;
-        this.notif.error(err?.error?.error || 'No se pudo completar el envío masivo.');
+    this.confirmacion.confirm({
+      header: 'Notificar estudiantes con mora',
+      message: 'Se enviará un recordatorio por correo a todos los estudiantes con cuotas vencidas (máximo uno cada 24 h por estudiante). ¿Deseas continuar?',
+      icon: 'pi pi-envelope',
+      acceptLabel: 'Enviar recordatorios',
+      rejectLabel: 'Cancelar',
+      accept: () => {
+        this.notificandoMasivo = true;
+        this.cobrosService.enviarRecordatorioMasivo().subscribe({
+          next: (r) => {
+            this.notificandoMasivo = false;
+            const enviados = (r.enviados || 0) + (r.simulados || 0);
+            this.notif.exito(
+              `Correos: ${enviados}${r.simulados ? ' (simulados)' : ''} enviados · ${r.omitidos_recientes} ya avisados hoy · ${r.sin_email} sin correo · ${r.errores} con error.`
+            );
+          },
+          error: (err) => {
+            this.notificandoMasivo = false;
+            this.notif.error(err?.error?.error || 'No se pudo completar el envío masivo.');
+          }
+        });
       }
     });
   }
@@ -462,34 +488,69 @@ confirmarPago(): void {
 
   // ── Comprobantes de pago subidos por el estudiante ─────────
 
-  /** URL absoluta del archivo del comprobante (el backend lo sirve como estático fuera de /api). */
+  /** URL autenticada del comprobante (se abre vía Blob con Bearer token en verComprobante). */
   urlComprobante(o: Obligacion): string {
     if (!o.comprobante_ruta) return '';
-    const raiz = APP_CONFIG.apiUrl.replace(/\/api\/?$/, '');
-    return `${raiz}${o.comprobante_ruta}`;
+    return `${APP_CONFIG.apiUrl}/cobros/obligaciones/${o.obligacion_id}/comprobante`;
+  }
+
+  verComprobante(o: Obligacion): void {
+    this.cobrosService.obtenerArchivoComprobante(o.obligacion_id).subscribe({
+      next: (blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        window.open(objectUrl, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      },
+      error: (err) => {
+        console.error('Error al abrir comprobante:', err);
+        this.notif.error('No se pudo abrir el comprobante de pago.');
+      }
+    });
   }
 
   aprobarComprobante(o: Obligacion): void {
-    this.cobrosService.aprobarComprobante(o.obligacion_id).subscribe({
-      next: (res) => {
-        this.notif.exito(res?.message || 'Comprobante aprobado y pago aplicado.');
-        this.refrescarTodo();
-      },
-      error: (err) => {
-        console.error('Error al aprobar comprobante:', err);
-        this.notif.error(err?.error?.error || 'No se pudo aprobar el comprobante.');
+    const monto = Number(o.comprobante_monto_declarado || 0).toFixed(2);
+    this.confirmacion.confirm({
+      header: 'Aprobar comprobante de pago',
+      message: `¿Confirmas aprobar el comprobante de ${o.apellido || ''} ${o.nombre || ''} y aplicar un pago de $${monto} a la obligación #${o.obligacion_id}?`,
+      icon: 'pi pi-check-circle',
+      acceptLabel: 'Aprobar y aplicar pago',
+      rejectLabel: 'Cancelar',
+      accept: () => {
+        this.cobrosService.aprobarComprobante(o.obligacion_id).subscribe({
+          next: (res) => {
+            this.notif.exito(res?.message || 'Comprobante aprobado y pago aplicado.');
+            this.refrescarTodo();
+          },
+          error: (err) => {
+            console.error('Error al aprobar comprobante:', err);
+            this.notif.error(err?.error?.error || 'No se pudo aprobar el comprobante.');
+          }
+        });
       }
     });
   }
 
   rechazarComprobante(o: Obligacion): void {
-    const observacion = window.prompt('Motivo del rechazo (opcional):') || undefined;
-    this.cobrosService.rechazarComprobante(o.obligacion_id, observacion).subscribe({
+    this.obligacionRechazo = o;
+    this.observacionRechazo = '';
+    this.mostrarModalRechazo = true;
+  }
+
+  confirmarRechazoComprobante(): void {
+    if (!this.obligacionRechazo || this.procesandoRechazo) return;
+    this.procesandoRechazo = true;
+    const obs = this.observacionRechazo.trim() || undefined;
+    this.cobrosService.rechazarComprobante(this.obligacionRechazo.obligacion_id, obs).subscribe({
       next: () => {
+        this.procesandoRechazo = false;
+        this.mostrarModalRechazo = false;
+        this.obligacionRechazo = null;
         this.notif.exito('Comprobante rechazado.');
         this.refrescarTodo();
       },
       error: (err) => {
+        this.procesandoRechazo = false;
         console.error('Error al rechazar comprobante:', err);
         this.notif.error(err?.error?.error || 'No se pudo rechazar el comprobante.');
       }

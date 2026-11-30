@@ -23,14 +23,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       // 401 = token inválido o expirado → cerrar sesión y redirigir al login
       if (error.status === 401) {
-        console.warn('⚠️ Sesión expirada o token inválido. Redirigiendo al login...');
+        console.warn('[WARN] Sesión expirada o token inválido. Redirigiendo al login...');
         localStorage.removeItem('token');
         router.navigate(['/login']);
       }
 
       // 403 = sin permisos → solo logueamos, no cerramos sesión
       if (error.status === 403) {
-        console.warn('🚫 Sin permisos para esta acción.');
+        console.warn('[DENIED] Sin permisos para esta acción.');
       }
 
       return throwError(() => error);

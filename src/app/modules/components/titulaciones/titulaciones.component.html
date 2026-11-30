@@ -16,7 +16,7 @@
     ></button>
   </div>
 
-  <app-spinner *ngIf="loading" message="Cargando titulaciones y malla curricular..."></app-spinner>
+  <app-spinner [visible]="loading" texto="Cargando titulaciones y malla curricular..."></app-spinner>
 
   <p-message *ngIf="error" severity="error" [text]="error" styleClass="tw-w-full tw-mb-4"></p-message>
 
@@ -124,10 +124,10 @@
                 <div>
                   <span class="tw-font-bold tw-text-gray-900 tw-text-sm">Nivel {{ bloque.orden }}: {{ bloque.valor }}</span>
                   <span *ngIf="bloque.orden === 1" class="tw-ml-2 tw-text-xs tw-text-green-700 tw-bg-green-50 tw-px-2 tw-py-0.5 tw-rounded-full">
-                    ✓ Nivel Inicial (ingreso directo)
+                    <i class="pi pi-check tw-text-xs tw-mr-1"></i>Nivel Inicial (ingreso directo)
                   </span>
                   <span *ngIf="bloque.orden > 1" class="tw-ml-2 tw-text-xs tw-text-amber-800 tw-bg-amber-100 tw-px-2 tw-py-0.5 tw-rounded-full">
-                    🔒 Exige aprobar Nivel {{ bloque.orden - 1 }}
+                    <i class="pi pi-lock tw-text-xs tw-mr-1"></i>Exige aprobar Nivel {{ bloque.orden - 1 }}
                   </span>
                 </div>
               </div>

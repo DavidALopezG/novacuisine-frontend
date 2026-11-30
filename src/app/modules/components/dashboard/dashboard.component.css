@@ -9,7 +9,7 @@
     color: #1a1a1a;
   }
 
-  /* 📱 BARRA SUPERIOR MÓVIL (oculta en escritorio) */
+  /* BARRA SUPERIOR MÓVIL (oculta en escritorio) */
   .mobile-topbar {
     display: none;
     align-items: center;
@@ -84,7 +84,7 @@
     cursor: pointer;
   }
   
-  /* 🧭 SIDEBAR */
+  /* SIDEBAR */
   .sidebar {
     width: 250px;
     flex-shrink: 0;
@@ -181,7 +181,7 @@
     transform: scale(1.05);
   }
   
-/* 🌐 CONTENIDO PRINCIPAL */
+/* CONTENIDO PRINCIPAL */
 .content {
   flex: 1;
   min-width: 0;
@@ -203,7 +203,7 @@
     background-color: rgba(184, 134, 11, 0.7);
   }
   
-  /* 🏷️ CONTENEDOR DEL LOGO */
+  /* CONTENEDOR DEL LOGO */
 .logo-container {
     display: flex;
     flex-direction: column; /* Imagen encima del texto */
@@ -215,7 +215,7 @@
     gap: 0.75rem;
   }
   
-  /* 🖼️ IMAGEN DEL LOGO */
+  /* IMAGEN DEL LOGO */
   .logo-img {
     width: 220px; /* Ajusta el tamaño según la imagen */
     height: auto;
@@ -231,7 +231,7 @@
     box-shadow: 0 0 16px rgba(184, 134, 11, 0.45);
   }
   
-  /* 🪶 TEXTO DEL LOGO */
+  /* TEXTO DEL LOGO */
   .logo-text {
     font-family: 'Quincho', serif;
     font-size: 1.5rem;
@@ -241,7 +241,7 @@
     text-transform: uppercase;
   }
 
-  /* 👤 TARJETA DE PERFIL USUARIO */
+  /* TARJETA DE PERFIL USUARIO */
   .user-card {
     width: 100%;
     background: rgba(255, 255, 255, 0.06);
@@ -322,12 +322,12 @@
   color: #fff !important;
 }
 
-/* Clase Active que maneja Angular */
+/* Clase Active que maneja Angular (Identidad NovaCuisine Dorado Corporativo) */
 .nav-link.active {
-  background-color: #0d6efd; /* Azul de Bootstrap (puedes cambiarlo al color de tu marca) */
+  background-color: #b8860b;
   color: #fff !important;
   opacity: 1;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Iconos un poco más grandes y estilizados */
@@ -341,7 +341,7 @@
   font-weight: bold;
 }
 
-/* 📱 RESPONSIVE MÓVIL Y TABLET (< 992px) */
+/* RESPONSIVE MÓVIL Y TABLET (< 992px) */
 @media (max-width: 991.98px) {
   .main-layout {
     flex-direction: column;

@@ -13,7 +13,7 @@ export class EstudiantesService {
     return this.http.get<any[]>(this.url);
   }
 
-  // 🎓 Perfil real del estudiante autenticado (Mi Perfil)
+  // Perfil real del estudiante autenticado (Mi Perfil)
   getMiPerfil(): Observable<any> {
     return this.http.get<any>(`${this.url}/perfil/me`);
   }
@@ -42,7 +42,7 @@ export class EstudiantesService {
     return this.http.delete(`${this.url}/${id}`);
   }
 
-  // 📷 Foto tipo carnet (requisito de inscripción institucional)
+  // Foto tipo carnet (requisito de inscripción institucional)
   subirFoto(id: string | number, archivo: File): Observable<any> {
     const formData = new FormData();
     formData.append('foto', archivo);

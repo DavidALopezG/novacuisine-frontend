@@ -247,7 +247,7 @@ export class LoginComponent implements OnInit {
       },
       error: (err) => {
         this.cargando = false;
-        console.error('❌ Error en login:', err);
+        console.error('[ERROR] Error en login:', err);
         this.notif.error(err.error?.error || 'Error al iniciar sesión');
       }
     });
