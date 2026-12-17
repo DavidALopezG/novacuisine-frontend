@@ -19,9 +19,12 @@ import { HorarioClaseComponent } from './modules/components/estudiantes/horario-
 import { TitulacionesComponent } from './modules/components/titulaciones/titulaciones.component';
 import { ParametrosComponent } from './modules/components/parametros/parametros.component';
 import { GestionHorariosComponent } from './modules/components/docente/gestion-horarios/gestion-horarios.component';
+import { LandingComponent } from './modules/landing/landing.component';
+import { PortalAdminComponent } from './modules/components/portal-admin/portal-admin.component';
 import { authGuard } from './guards/auth.guard';
 import { noAuthGuard } from './guards/no-auth.guard';
 export const routes: Routes = [
+  { path: '', component: LandingComponent, pathMatch: 'full' },
   { path: 'login', component: LoginComponent, canActivate: [noAuthGuard] },
   {
     path: 'dashboard',
@@ -37,6 +40,7 @@ export const routes: Routes = [
       { path: 'titulaciones', component: TitulacionesComponent, canActivate: [authGuard], data: { roles: [1] } },
       { path: 'asignaturas', redirectTo: 'titulaciones', pathMatch: 'full' },
       { path: 'parametros', component: ParametrosComponent, canActivate: [authGuard], data: { roles: [1] } },
+      { path: 'portal-web', component: PortalAdminComponent, canActivate: [authGuard], data: { roles: [1] } },
 
       // Rutas Docente (Rol 2) y compartidas con Admin (Rol 1)
       { path: 'mis-grupos', component: MisGruposComponent, canActivate: [authGuard], data: { roles: [2] } },
@@ -55,6 +59,5 @@ export const routes: Routes = [
       { path: '', redirectTo: 'inicio', pathMatch: 'full' }
     ]
   },
-  { path: '', redirectTo: '/login', pathMatch: 'full' },
-  { path: '**', redirectTo: '/login' }
+  { path: '**', redirectTo: '' }
 ];

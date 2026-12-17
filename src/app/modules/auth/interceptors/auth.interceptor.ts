@@ -9,7 +9,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token  = localStorage.getItem('token');
 
   // Rutas públicas: no necesitan token
-  if (req.url.includes('/api/auth')) {
+  if (req.url.includes('/api/auth') || req.url.includes('/api/portal/publico')) {
     return next(req);
   }
 

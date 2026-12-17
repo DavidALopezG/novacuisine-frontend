@@ -460,3 +460,51 @@
       padding: 8px 4px !important;
     }
   }
+
+/* ==========================================================================
+   Scrollbar editorial oscuro + dorado EXCLUSIVO para la Landing Pública (/)
+   Se activa al montar LandingComponent y se retira al entrar a /login o /dashboard
+   ========================================================================== */
+html.nova-landing-active,
+html.nova-landing-active body {
+  background-color: #0a0a0b;
+  color-scheme: dark;
+  height: auto;
+  min-height: 100%;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html.nova-landing-active,
+  html.nova-landing-active body {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 160, 36, 0.48) #0a0a0b;
+  }
+}
+
+html.nova-landing-active::-webkit-scrollbar,
+html.nova-landing-active body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.nova-landing-active::-webkit-scrollbar-track,
+html.nova-landing-active body::-webkit-scrollbar-track {
+  background: #0a0a0b;
+}
+
+html.nova-landing-active::-webkit-scrollbar-thumb,
+html.nova-landing-active body::-webkit-scrollbar-thumb {
+  background: rgba(212, 160, 36, 0.38);
+  border-radius: 999px;
+  border: 2px solid #0a0a0b;
+}
+
+html.nova-landing-active::-webkit-scrollbar-thumb:hover,
+html.nova-landing-active body::-webkit-scrollbar-thumb:hover {
+  background: #d4a024;
+}
+
+html.nova-landing-active::-webkit-scrollbar-button,
+html.nova-landing-active body::-webkit-scrollbar-button {
+  display: none;
+}

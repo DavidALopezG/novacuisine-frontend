@@ -1,0 +1,402 @@
+<div class="nova-landing">
+  <!-- 1. CINTILLO DE AVISO SUPERIOR (CONTROLADO DESDE ADMIN) -->
+  <div class="announcement-bar" *ngIf="config.aviso_activo && !avisoCerrado && config.aviso_texto">
+    <span class="announcement-pill" *ngIf="config.aviso_etiqueta">{{ config.aviso_etiqueta }}</span>
+    <span>{{ config.aviso_texto }}</span>
+    <a [href]="avisoHref" target="_blank" rel="noopener" *ngIf="config.aviso_cta_texto">
+      {{ config.aviso_cta_texto }} →
+    </a>
+    <button type="button" class="announcement-close" aria-label="Cerrar aviso" (click)="avisoCerrado = true">&times;</button>
+  </div>
+
+  <!-- 2. BARRA DE NAVEGACIÓN -->
+  <header class="navbar">
+    <div class="nc-container navbar-inner">
+      <a href="javascript:void(0)" class="brand" aria-label="Nova Cuisine Inicio" (click)="scrollA('inicio')">
+        <div class="brand-logo-wrap">
+          <img src="assets/imagenes/NovalogoBlack.png" alt="Logo Nova Cuisine" class="brand-logo" />
+        </div>
+      </a>
+
+      <ul class="nav-links" [class.mobile-open]="menuMovilAbierto">
+        <li><a href="javascript:void(0)" (click)="scrollA('inicio')">Inicio</a></li>
+        <li><a href="javascript:void(0)" (click)="scrollA('noticias')">Noticias</a></li>
+        <li><a href="javascript:void(0)" (click)="scrollA('programas')">Oferta Académica</a></li>
+        <li><a href="javascript:void(0)" (click)="scrollA('instituto')">El Instituto</a></li>
+        <li><a href="javascript:void(0)" (click)="scrollA('contacto')">Contacto</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a [href]="whatsappHref" target="_blank" rel="noopener" class="btn-ghost-sm">Admisiones</a>
+        <button type="button" class="nc-btn nc-btn-gold" (click)="irAlSistema()">
+          <span>{{ tieneSesionActiva ? 'Ir a mi Panel' : 'Ingresar al Sistema' }}</span>
+          <i class="pi pi-arrow-right"></i>
+        </button>
+        <button
+          type="button"
+          class="mobile-toggle"
+          aria-label="Abrir menú"
+          (click)="menuMovilAbierto = !menuMovilAbierto"
+        >
+          <i class="pi" [ngClass]="menuMovilAbierto ? 'pi-times' : 'pi-bars'"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. HERO EDITORIAL -->
+  <section class="hero" id="inicio">
+    <div
+      class="hero-bg"
+      aria-hidden="true"
+      [style.backgroundImage]="'url(' + resolverImg(config.hero_imagen_url, 'assets/imagenes/portal/hero-gastronomia.jpg') + ')'"
+    ></div>
+    <div class="hero-overlay" aria-hidden="true"></div>
+
+    <div class="nc-container">
+      <div class="hero-content">
+        <div class="eyebrow">{{ config.hero_eyebrow }}</div>
+        <h1>
+          {{ config.hero_titulo }}
+          <em *ngIf="config.hero_titulo_destacado"> {{ config.hero_titulo_destacado }}</em>
+        </h1>
+        <p class="hero-subtitle">{{ config.hero_subtitulo }}</p>
+
+        <div class="hero-cta-row">
+          <button type="button" class="nc-btn nc-btn-gold nc-btn-lg" (click)="irAlSistema()">
+            <span>{{ tieneSesionActiva ? 'Continuar en mi Panel' : 'Ingresar al Sistema Académico' }}</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+          <button type="button" class="nc-btn nc-btn-outline nc-btn-lg" (click)="scrollA('noticias')">
+            Ver Últimas Noticias
+          </button>
+        </div>
+
+        <div class="hero-meta-strip">
+          <div class="hero-meta-item">
+            <strong>{{ config.ind1_titulo }}</strong>
+            <span>{{ config.ind1_subtitulo }}</span>
+          </div>
+          <div class="hero-meta-item">
+            <strong>{{ config.ind2_titulo }}</strong>
+            <span>{{ config.ind2_subtitulo }}</span>
+          </div>
+          <div class="hero-meta-item">
+            <strong>{{ config.ind3_titulo }}</strong>
+            <span>{{ config.ind3_subtitulo }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SECCIÓN DE NOTICIAS Y EVENTOS (ADMINISTRABLE) -->
+  <section class="nc-section section-charcoal" id="noticias">
+    <div class="nc-container">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-kicker">Actualidad Institucional</span>
+          <h2 class="section-title">Últimas Noticias y Eventos</h2>
+          <p class="section-desc">
+            Mantente al día con ceremonias, convocatorias académicas, talleres especiales y comunicados oficiales de Nova Cuisine.
+          </p>
+        </div>
+
+        <div class="filter-pills" role="tablist" aria-label="Filtrar noticias">
+          <button
+            *ngFor="let cat of categoriasDisponibles"
+            type="button"
+            class="filter-btn"
+            [class.active]="categoriaActiva === cat"
+            (click)="seleccionarCategoria(cat)"
+          >
+            {{ cat }}
+          </button>
+        </div>
+      </div>
+
+      <div class="empty-news" *ngIf="noticiasFiltradas.length === 0">
+        <i class="pi pi-megaphone"></i>
+        <p>No hay comunicados publicados en esta categoría por el momento.</p>
+      </div>
+
+      <div class="news-grid" *ngIf="noticiaDestacada">
+        <!-- Noticia destacada -->
+        <article class="news-featured" (click)="abrirNoticia(noticiaDestacada)">
+          <div class="news-featured-media">
+            <img
+              [src]="resolverImg(noticiaDestacada.imagen_url)"
+              [alt]="noticiaDestacada.titulo"
+            />
+            <span class="news-badge">
+              {{ noticiaDestacada.destacada ? 'Destacada · ' : '' }}{{ noticiaDestacada.categoria }}
+            </span>
+          </div>
+          <div class="news-featured-body">
+            <div class="news-meta">
+              <span>{{ config.ciudad }}</span>
+              <span class="dot"></span>
+              <span>{{ formatearFecha(noticiaDestacada.fecha_publicacion) }}</span>
+            </div>
+            <h3>{{ noticiaDestacada.titulo }}</h3>
+            <p>{{ noticiaDestacada.resumen }}</p>
+            <span class="read-more">Leer comunicado completo <i class="pi pi-arrow-right"></i></span>
+          </div>
+        </article>
+
+        <!-- Lista de noticias secundarias -->
+        <div class="news-stack" *ngIf="noticiasSecundarias.length > 0">
+          <article
+            class="news-item"
+            *ngFor="let item of noticiasSecundarias.slice(0, 4)"
+            (click)="abrirNoticia(item)"
+          >
+            <div class="news-meta">
+              <span class="news-tag-inline" [class.ipar]="item.categoria === 'IPAR'">
+                {{ item.categoria }}
+              </span>
+              <span class="dot"></span>
+              <span>{{ formatearFecha(item.fecha_publicacion) }}</span>
+            </div>
+            <h3>{{ item.titulo }}</h3>
+            <p>{{ item.resumen }}</p>
+            <span class="read-more">Ver detalles <i class="pi pi-arrow-right"></i></span>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. OFERTA ACADÉMICA (ALIMENTADA DESDE TITULACIONES) -->
+  <section class="nc-section" id="programas">
+    <div class="nc-container">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-kicker">Formación Profesional</span>
+          <h2 class="section-title">Nuestra Oferta Académica</h2>
+          <p class="section-desc">
+            Programas diseñados bajo la filosofía <em>“El saber al servicio del arte culinario”</em>, combinando técnica gastronómica, gestión y práctica constante.
+          </p>
+        </div>
+        <a [href]="whatsappHref" target="_blank" rel="noopener" class="nc-btn nc-btn-outline">
+          <i class="pi pi-whatsapp"></i>
+          <span>Solicitar Información</span>
+        </a>
+      </div>
+
+      <div class="programs-grid">
+        <div
+          class="program-card"
+          *ngFor="let tit of titulaciones"
+          [class.ipar-card]="esProgramaIpar(tit.nombre_titulacion)"
+        >
+          <div class="program-type">
+            <span>{{ tit.tipo || 'Titulación' }}</span>
+            <span class="ipar-pill" *ngIf="esProgramaIpar(tit.nombre_titulacion)">IPAR</span>
+          </div>
+          <h3>{{ tit.nombre_titulacion }}</h3>
+          <p>{{ descripcionPrograma(tit) }}</p>
+          <div class="program-foot">
+            <strong>{{ formatearDuracion(tit) }}</strong>
+            <span>Presencial / Flexible</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="levels-bar">
+        <div>
+          <span class="section-kicker" style="margin-bottom: 6px;">Ruta de Aprendizaje</span>
+          <h3 class="levels-heading">Malla secuencial en 3 niveles</h3>
+          <p class="levels-sub">
+            Cada nivel consolida bases técnicas previas para garantizar dominio real en cocina.
+          </p>
+        </div>
+        <div class="levels-steps">
+          <div class="level-step">
+            <div class="level-num">NIVEL 01</div>
+            <h4>Iniciación</h4>
+            <span>Fundamentos, cortes, higiene y bases culinarias.</span>
+          </div>
+          <div class="level-step">
+            <div class="level-num">NIVEL 02</div>
+            <h4>Profesionalización</h4>
+            <span>Técnicas avanzadas, recetario técnico y producción.</span>
+          </div>
+          <div class="level-step">
+            <div class="level-num">NIVEL 03</div>
+            <h4>Especialización</h4>
+            <span>Cocina de autor, dirección gastronómica y gestión.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. EL INSTITUTO Y ECOSISTEMA DIGITAL -->
+  <section class="nc-section section-charcoal" id="instituto">
+    <div class="nc-container">
+      <div class="split-grid">
+        <div class="editorial-photo-card">
+          <img
+            [src]="resolverImg(config.instituto_imagen_url, 'assets/imagenes/portal/pasteleria-barismo.jpg')"
+            alt="Pastelería fina y barismo en Nova Cuisine"
+          />
+          <div class="quote-ribbon">
+            <p>“{{ config.instituto_cita }}”</p>
+            <span>Nova Cuisine · {{ config.ciudad }}</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="section-kicker">Ecosistema Digital NovaCuisine</span>
+          <h2 class="section-title">Un portal diseñado para nuestra comunidad</h2>
+          <p class="section-desc">{{ config.instituto_descripcion }}</p>
+
+          <div class="portal-roles">
+            <div class="role-card">
+              <div class="role-icon"><i class="pi pi-graduation-cap"></i></div>
+              <div>
+                <h4>Estudiantes Matriculados</h4>
+                <p>Consulta tus horarios de clase, accede a tu recetario técnico autorizado y revisa tu estado de cuenta y comprobantes en línea.</p>
+              </div>
+            </div>
+            <div class="role-card">
+              <div class="role-icon"><i class="pi pi-book"></i></div>
+              <div>
+                <h4>Chefs y Docentes</h4>
+                <p>Gestiona tus grupos asignados, planifica horarios y actualiza el Recetario Maestro versionado con costeo de insumos.</p>
+              </div>
+            </div>
+            <div class="role-card">
+              <div class="role-icon"><i class="pi pi-sliders-h"></i></div>
+              <div>
+                <h4>Administración y Secretaría</h4>
+                <p>Control académico, gestión de cobros, reportes ejecutivos y actualización en vivo de las noticias de esta página web.</p>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="nc-btn nc-btn-gold nc-btn-lg" (click)="irAlSistema()">
+            <span>{{ tieneSesionActiva ? 'Ir a mi Panel' : 'Acceder al Portal Web' }}</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CTA FINAL -->
+  <section class="nc-section nc-section-cta">
+    <div class="nc-container">
+      <div class="cta-band">
+        <div>
+          <span class="section-kicker">¿Ya formas parte de Nova Cuisine?</span>
+          <h2>Ingresa directamente a tu plataforma académica</h2>
+          <p>Utiliza el correo institucional y la contraseña proporcionados por Secretaría Académica al formalizar tu matrícula.</p>
+        </div>
+        <div class="cta-actions">
+          <button type="button" class="nc-btn nc-btn-gold nc-btn-lg" (click)="irAlSistema()">
+            <span>{{ tieneSesionActiva ? 'Ir a mi Panel' : 'Ingresar al Sistema' }}</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+          <a [href]="whatsappHref" target="_blank" rel="noopener" class="nc-btn nc-btn-outline nc-btn-lg">
+            Escribir a Secretaría
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FOOTER / CONTACTO -->
+  <footer class="nc-footer" id="contacto">
+    <div class="nc-container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo-wrap footer-logo-wrap">
+            <img src="assets/imagenes/NovalogoBlack.png" alt="Logo Nova Cuisine" class="brand-logo" />
+          </div>
+          <p class="footer-about">
+            Escuela de Dirección Gastronómica e IPAR. Ciencia, tecnología, sabores y saberes al servicio del arte culinario.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Contacto</h4>
+          <ul>
+            <li><i class="pi pi-map-marker"></i> {{ config.direccion }}</li>
+            <li>
+              <i class="pi pi-whatsapp"></i>
+              <a [href]="whatsappHref" target="_blank" rel="noopener">{{ config.telefono }} (WhatsApp)</a>
+            </li>
+            <li>
+              <i class="pi pi-envelope"></i>
+              <a [href]="'mailto:' + config.correo_publico">{{ config.correo_publico }}</a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Horario de Secretaría</h4>
+          <ul>
+            <li><i class="pi pi-clock"></i> {{ config.horario_lunes_viernes }}</li>
+            <li *ngIf="config.horario_sabados"><i class="pi pi-calendar"></i> {{ config.horario_sabados }}</li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Enlaces y Redes</h4>
+          <ul>
+            <li>
+              <i class="pi pi-lock"></i>
+              <a href="javascript:void(0)" (click)="irAlSistema()">
+                {{ tieneSesionActiva ? 'Ir a mi Panel' : 'Ingresar al Sistema Web' }}
+              </a>
+            </li>
+            <li *ngIf="config.facebook_url">
+              <i class="pi pi-facebook"></i>
+              <a [href]="config.facebook_url" target="_blank" rel="noopener">Facebook Oficial</a>
+            </li>
+            <li *ngIf="config.instagram_url">
+              <i class="pi pi-instagram"></i>
+              <a [href]="config.instagram_url" target="_blank" rel="noopener">Instagram {{ config.instagram_handle }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© {{ anioActual }} Nova Cuisine — Escuela de Dirección Gastronómica. Todos los derechos reservados.</span>
+        <span>{{ config.ciudad }}</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL DE LECTURA COMPLETA DE NOTICIA -->
+  <div class="modal-backdrop" *ngIf="noticiaSeleccionada" (click)="cerrarNoticia()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-media">
+        <img [src]="resolverImg(noticiaSeleccionada.imagen_url)" [alt]="noticiaSeleccionada.titulo" />
+        <button type="button" class="modal-close-x" aria-label="Cerrar" (click)="cerrarNoticia()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="news-meta">
+          <span class="news-tag-inline" [class.ipar]="noticiaSeleccionada.categoria === 'IPAR'">
+            {{ noticiaSeleccionada.categoria }}
+          </span>
+          <span class="dot"></span>
+          <span>{{ formatearFecha(noticiaSeleccionada.fecha_publicacion) }}</span>
+        </div>
+        <h3>{{ noticiaSeleccionada.titulo }}</h3>
+        <p class="modal-content-text">{{ noticiaSeleccionada.contenido }}</p>
+        <div class="modal-footer">
+          <a [href]="whatsappHref" target="_blank" rel="noopener" class="nc-btn nc-btn-outline">
+            <i class="pi pi-whatsapp"></i> Consultar por WhatsApp
+          </a>
+          <button type="button" class="nc-btn nc-btn-gold" (click)="cerrarNoticia()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

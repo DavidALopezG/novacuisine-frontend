@@ -1,0 +1,496 @@
+<div class="tw-p-3 sm:tw-p-6 tw-max-w-7xl tw-mx-auto">
+  <!-- Cabecera -->
+  <div class="tw-flex tw-flex-col lg:tw-flex-row lg:tw-items-center lg:tw-justify-between tw-gap-4 tw-mb-6">
+    <div>
+      <h1 class="tw-text-xl sm:tw-text-2xl tw-font-bold tw-text-gray-900">Portal Web Institucional</h1>
+      <p class="tw-text-sm tw-text-gray-500">
+        Actualiza noticias, avisos y datos públicos de la página inicial previa al ingreso del sistema.
+      </p>
+    </div>
+
+    <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+      <!-- Pestañas -->
+      <div class="tw-flex tw-bg-gray-100 tw-p-1 tw-rounded-xl tw-gap-1">
+        <button
+          type="button"
+          class="tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition"
+          [ngClass]="vistaActiva === 'noticias' ? 'tw-bg-gray-900 tw-text-white tw-shadow' : 'tw-text-gray-600 hover:tw-text-gray-900'"
+          (click)="vistaActiva = 'noticias'"
+        >
+          <i class="pi pi-megaphone tw-mr-1"></i> Noticias y Eventos
+        </button>
+        <button
+          type="button"
+          class="tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition"
+          [ngClass]="vistaActiva === 'portada' ? 'tw-bg-gray-900 tw-text-white tw-shadow' : 'tw-text-gray-600 hover:tw-text-gray-900'"
+          (click)="vistaActiva = 'portada'"
+        >
+          <i class="pi pi-globe tw-mr-1"></i> Portada y Contacto
+        </button>
+      </div>
+
+      <button
+        pButton
+        type="button"
+        icon="pi pi-external-link"
+        label="Ver Página Pública"
+        severity="secondary"
+        [outlined]="true"
+        (click)="abrirPaginaPublica()"
+      ></button>
+    </div>
+  </div>
+
+  <app-spinner [visible]="loading" texto="Cargando gestor del portal web..."></app-spinner>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PESTAÑA 1: GESTIÓN DE NOTICIAS Y EVENTOS
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!loading && vistaActiva === 'noticias'">
+    <!-- Tarjetas resumen -->
+    <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-mb-6">
+      <div class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-4 tw-shadow-sm">
+        <div class="tw-text-xs tw-font-semibold tw-uppercase tw-text-gray-500">Total Publicaciones</div>
+        <div class="tw-text-2xl tw-font-bold tw-text-gray-900 tw-mt-1">{{ noticias.length }}</div>
+        <div class="tw-text-xs tw-text-gray-500 tw-mt-1">Incluye activas, borradores y vencidas</div>
+      </div>
+      <div class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-4 tw-shadow-sm">
+        <div class="tw-text-xs tw-font-semibold tw-uppercase tw-text-gray-500">Visibles Hoy en Portada</div>
+        <div class="tw-text-2xl tw-font-bold tw-text-emerald-700 tw-mt-1">{{ totalPublicadasActivas }}</div>
+        <div class="tw-text-xs tw-text-gray-500 tw-mt-1">Publicadas y dentro de vigencia</div>
+      </div>
+      <div class="tw-bg-white tw-border tw-border-amber-200 tw-rounded-xl tw-p-4 tw-shadow-sm">
+        <div class="tw-text-xs tw-font-semibold tw-uppercase tw-text-amber-700">Noticia Principal Destacada</div>
+        <div class="tw-text-sm tw-font-bold tw-text-gray-900 tw-mt-1 tw-truncate" [title]="noticiaDestacadaActual?.titulo || ''">
+          {{ noticiaDestacadaActual?.titulo || 'Automática (la más reciente)' }}
+        </div>
+        <div class="tw-text-xs tw-text-gray-500 tw-mt-1">Aparece en tarjeta grande a la izquierda</div>
+      </div>
+    </div>
+
+    <!-- Barra de acciones y tabla -->
+    <div class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm">
+      <div class="tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-center sm:tw-justify-between tw-gap-3 tw-mb-4">
+        <div class="tw-relative tw-w-full sm:tw-w-80">
+          <input
+            pInputText
+            type="text"
+            [(ngModel)]="filtroTexto"
+            placeholder="Buscar noticia por título o categoría..."
+            class="tw-w-full"
+          />
+        </div>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-plus"
+          label="Nueva Noticia"
+          (click)="abrirModalNuevaNoticia()"
+        ></button>
+      </div>
+
+      <p-table [value]="noticiasFiltradas" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '100%' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 5.5rem">Imagen</th>
+            <th>Noticia</th>
+            <th style="width: 9rem">Categoría</th>
+            <th style="width: 9.5rem">Fechas</th>
+            <th style="width: 8rem">Estado</th>
+            <th style="width: 10.5rem" class="tw-text-right">Acciones</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-n>
+          <tr>
+            <td>
+              <img
+                [src]="resolverImg(n.imagen_url)"
+                [alt]="n.titulo"
+                class="tw-w-16 tw-h-12 tw-object-cover tw-rounded-lg tw-border tw-border-gray-200"
+              />
+            </td>
+            <td>
+              <div class="tw-flex tw-items-center tw-gap-2">
+                <span class="tw-font-bold tw-text-gray-900">{{ n.titulo }}</span>
+                <p-tag *ngIf="n.destacada" value="Destacada" severity="warn"></p-tag>
+              </div>
+              <div class="tw-text-xs tw-text-gray-500 tw-mt-1 tw-line-clamp-2">{{ n.resumen }}</div>
+            </td>
+            <td>
+              <p-tag [value]="n.categoria" [severity]="severidadCategoria(n.categoria)"></p-tag>
+            </td>
+            <td>
+              <div class="tw-text-xs tw-text-gray-700">Pub: {{ (n.fecha_publicacion || '') | slice:0:10 }}</div>
+              <div *ngIf="n.fecha_expiracion" class="tw-text-xs tw-mt-0.5" [ngClass]="estaExpirada(n) ? 'tw-text-red-600 tw-font-semibold' : 'tw-text-gray-500'">
+                Vence: {{ (n.fecha_expiracion || '') | slice:0:10 }}
+              </div>
+              <div *ngIf="!n.fecha_expiracion" class="tw-text-xs tw-text-gray-400">Sin vencimiento</div>
+            </td>
+            <td>
+              <p-tag
+                *ngIf="estaExpirada(n)"
+                value="Vencida"
+                severity="danger"
+              ></p-tag>
+              <p-tag
+                *ngIf="!estaExpirada(n)"
+                [value]="n.publicada ? 'Publicada' : 'Oculta'"
+                [severity]="n.publicada ? 'success' : 'secondary'"
+              ></p-tag>
+            </td>
+            <td class="tw-text-right">
+              <div class="tw-inline-flex tw-items-center tw-gap-1">
+                <button
+                  pButton
+                  type="button"
+                  [icon]="n.destacada ? 'pi pi-star-fill' : 'pi pi-star'"
+                  [severity]="n.destacada ? 'warn' : 'secondary'"
+                  [text]="true"
+                  size="small"
+                  [pTooltip]="n.destacada ? 'Quitar de destacada' : 'Marcar como destacada'"
+                  (click)="marcarDestacada(n)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  [icon]="n.publicada ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  [pTooltip]="n.publicada ? 'Ocultar noticia' : 'Publicar noticia'"
+                  (click)="togglePublicada(n)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  severity="info"
+                  [text]="true"
+                  size="small"
+                  pTooltip="Editar noticia"
+                  (click)="abrirModalEditarNoticia(n)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  size="small"
+                  pTooltip="Eliminar noticia"
+                  (click)="confirmarEliminarNoticia(n)"
+                ></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="tw-text-center tw-py-8 tw-text-gray-500">
+              No hay noticias registradas. Crea la primera con el botón <strong>Nueva Noticia</strong>.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PESTAÑA 2: CONFIGURACIÓN DE PORTADA, AVISO SUPERIOR Y CONTACTO
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!loading && vistaActiva === 'portada'" class="tw-space-y-6">
+    <!-- 1. Cintillo superior de aviso -->
+    <div class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm">
+      <div class="tw-flex tw-items-center tw-justify-between tw-mb-4">
+        <div>
+          <h2 class="tw-text-lg tw-font-bold tw-text-gray-900">1. Cintillo Superior de Aviso</h2>
+          <p class="tw-text-xs tw-text-gray-500">Barra destacada arriba de la página para matrículas, eventos o comunicados urgentes.</p>
+        </div>
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <span class="tw-text-sm tw-font-medium tw-text-gray-700">{{ config.aviso_activo ? 'Visible' : 'Oculto' }}</span>
+          <p-toggleswitch [(ngModel)]="config.aviso_activo"></p-toggleswitch>
+        </div>
+      </div>
+
+      <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-12 tw-gap-4">
+        <div class="md:tw-col-span-3">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Etiqueta corta</label>
+          <input pInputText [(ngModel)]="config.aviso_etiqueta" class="tw-w-full" placeholder="Ej. NOVA 2026" />
+        </div>
+        <div class="md:tw-col-span-9">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Mensaje del aviso</label>
+          <input pInputText [(ngModel)]="config.aviso_texto" class="tw-w-full" placeholder="Inscripciones abiertas..." />
+        </div>
+        <div class="md:tw-col-span-4">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Texto del enlace</label>
+          <input pInputText [(ngModel)]="config.aviso_cta_texto" class="tw-w-full" placeholder="Consultar por WhatsApp" />
+        </div>
+        <div class="md:tw-col-span-8">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">URL del enlace (opcional)</label>
+          <input pInputText [(ngModel)]="config.aviso_cta_url" class="tw-w-full" placeholder="https://api.whatsapp.com/..." />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Portada Hero e indicadores -->
+    <div class="tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm">
+      <h2 class="tw-text-lg tw-font-bold tw-text-gray-900 tw-mb-1">2. Portada Principal (Hero) e Indicadores</h2>
+      <p class="tw-text-xs tw-text-gray-500 tw-mb-4">Primer vistazo al entrar a la web de Nova Cuisine.</p>
+
+      <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 tw-gap-5">
+        <div class="lg:tw-col-span-8 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+          <div class="md:tw-col-span-2">
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Lema superior (Eyebrow)</label>
+            <input pInputText [(ngModel)]="config.hero_eyebrow" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Título principal</label>
+            <input pInputText [(ngModel)]="config.hero_titulo" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Frase destacada (dorado cursiva)</label>
+            <input pInputText [(ngModel)]="config.hero_titulo_destacado" class="tw-w-full" />
+          </div>
+          <div class="md:tw-col-span-2">
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Subtítulo descriptivo</label>
+            <textarea pTextarea rows="3" [(ngModel)]="config.hero_subtitulo" class="tw-w-full"></textarea>
+          </div>
+        </div>
+
+        <div class="lg:tw-col-span-4 tw-flex tw-flex-col tw-gap-2">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600">Imagen de fondo del Hero</label>
+          <img
+            [src]="resolverImg(config.hero_imagen_url, 'assets/imagenes/portal/hero-gastronomia.jpg')"
+            alt="Vista previa portada"
+            class="tw-w-full tw-h-40 tw-object-cover tw-rounded-xl tw-border tw-border-gray-200"
+          />
+          <label class="tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-border tw-border-gray-300 tw-bg-gray-50 hover:tw-bg-gray-100 tw-text-xs tw-font-semibold tw-text-gray-700 tw-cursor-pointer">
+            <i class="pi" [ngClass]="subiendoImagenHero ? 'pi-spin pi-spinner' : 'pi-upload'"></i>
+            <span>{{ subiendoImagenHero ? 'Subiendo...' : 'Subir nueva foto de portada' }}</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="tw-hidden" (change)="onSubirImagen($event, 'hero')" />
+          </label>
+          <input pInputText [(ngModel)]="config.hero_imagen_url" class="tw-w-full tw-text-xs" placeholder="URL o ruta de imagen" />
+        </div>
+      </div>
+
+      <!-- 3 indicadores -->
+      <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-mt-5 tw-pt-4 tw-border-t tw-border-gray-100">
+        <div class="tw-space-y-2">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600">Indicador 1</label>
+          <input pInputText [(ngModel)]="config.ind1_titulo" class="tw-w-full" placeholder="Título" />
+          <input pInputText [(ngModel)]="config.ind1_subtitulo" class="tw-w-full tw-text-xs" placeholder="Detalle" />
+        </div>
+        <div class="tw-space-y-2">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600">Indicador 2</label>
+          <input pInputText [(ngModel)]="config.ind2_titulo" class="tw-w-full" placeholder="Título" />
+          <input pInputText [(ngModel)]="config.ind2_subtitulo" class="tw-w-full tw-text-xs" placeholder="Detalle" />
+        </div>
+        <div class="tw-space-y-2">
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600">Indicador 3</label>
+          <input pInputText [(ngModel)]="config.ind3_titulo" class="tw-w-full" placeholder="Título" />
+          <input pInputText [(ngModel)]="config.ind3_subtitulo" class="tw-w-full tw-text-xs" placeholder="Detalle" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Bloque Institucional y Contacto -->
+    <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 tw-gap-6">
+      <div class="lg:tw-col-span-5 tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm tw-space-y-3">
+        <h2 class="tw-text-lg tw-font-bold tw-text-gray-900">3. Sección El Instituto</h2>
+        <div>
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Cita institucional sobre la foto</label>
+          <input pInputText [(ngModel)]="config.instituto_cita" class="tw-w-full" />
+        </div>
+        <div>
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Descripción del ecosistema digital</label>
+          <textarea pTextarea rows="3" [(ngModel)]="config.instituto_descripcion" class="tw-w-full"></textarea>
+        </div>
+        <img
+          [src]="resolverImg(config.instituto_imagen_url, 'assets/imagenes/portal/pasteleria-barismo.jpg')"
+          alt="Imagen institucional"
+          class="tw-w-full tw-h-36 tw-object-cover tw-rounded-xl tw-border tw-border-gray-200"
+        />
+        <label class="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-border tw-border-gray-300 tw-bg-gray-50 hover:tw-bg-gray-100 tw-text-xs tw-font-semibold tw-text-gray-700 tw-cursor-pointer">
+          <i class="pi" [ngClass]="subiendoImagenInstituto ? 'pi-spin pi-spinner' : 'pi-upload'"></i>
+          <span>{{ subiendoImagenInstituto ? 'Subiendo...' : 'Cambiar foto institucional' }}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" class="tw-hidden" (change)="onSubirImagen($event, 'instituto')" />
+        </label>
+      </div>
+
+      <div class="lg:tw-col-span-7 tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-5 tw-shadow-sm">
+        <h2 class="tw-text-lg tw-font-bold tw-text-gray-900 tw-mb-4">4. Contacto, Horarios y Redes</h2>
+        <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+          <div class="md:tw-col-span-2">
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Dirección</label>
+            <input pInputText [(ngModel)]="config.direccion" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Ciudad / Provincia</label>
+            <input pInputText [(ngModel)]="config.ciudad" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Teléfono visible</label>
+            <input pInputText [(ngModel)]="config.telefono" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">WhatsApp (con código país, ej. 593986012599)</label>
+            <input pInputText [(ngModel)]="config.whatsapp_numero" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Correo público</label>
+            <input pInputText [(ngModel)]="config.correo_publico" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Horario Lunes a Viernes</label>
+            <input pInputText [(ngModel)]="config.horario_lunes_viernes" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Horario Sábados</label>
+            <input pInputText [(ngModel)]="config.horario_sabados" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Enlace Facebook</label>
+            <input pInputText [(ngModel)]="config.facebook_url" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Enlace Instagram</label>
+            <input pInputText [(ngModel)]="config.instagram_url" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Usuario Instagram</label>
+            <input pInputText [(ngModel)]="config.instagram_handle" class="tw-w-full" placeholder="@novacuisine_rio" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tw-flex tw-items-center tw-justify-between tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-p-4 tw-shadow-sm">
+      <span class="tw-text-xs tw-text-gray-500" *ngIf="config.actualizado_por">
+        Última actualización por <strong>{{ config.actualizado_por }}</strong>
+      </span>
+      <span *ngIf="!config.actualizado_por"></span>
+      <button
+        pButton
+        type="button"
+        icon="pi pi-save"
+        [label]="guardandoConfig ? 'Guardando...' : 'Guardar Cambios del Portal'"
+        [disabled]="guardandoConfig"
+        (click)="guardarConfiguracion()"
+      ></button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       MODAL CREAR / EDITAR NOTICIA
+       ═══════════════════════════════════════════════════════════════════ -->
+  <p-dialog
+    [(visible)]="mostrarModalNoticia"
+    [modal]="true"
+    [style]="{ width: '44rem', maxWidth: '95vw' }"
+    [header]="editandoNoticiaId ? 'Editar Noticia' : 'Nueva Noticia o Comunicado'"
+    [draggable]="false"
+  >
+    <div class="tw-space-y-4 tw-pt-2">
+      <div>
+        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Título *</label>
+        <input pInputText [(ngModel)]="formNoticia.titulo" class="tw-w-full" maxlength="180" placeholder="Ej. Nuevas inscripciones abiertas..." />
+      </div>
+
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-3">
+        <div>
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Categoría</label>
+          <p-select
+            [(ngModel)]="formNoticia.categoria"
+            [options]="categoriasOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="tw-w-full"
+            appendTo="body"
+          ></p-select>
+        </div>
+        <div>
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Fecha publicación</label>
+          <input pInputText type="date" [(ngModel)]="formNoticia.fecha_publicacion" class="tw-w-full" />
+        </div>
+        <div>
+          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Ocultar automáticamente (opcional)</label>
+          <input pInputText type="date" [(ngModel)]="formNoticia.fecha_expiracion" class="tw-w-full" />
+        </div>
+      </div>
+
+      <div>
+        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">
+          Resumen corto (se ve en la tarjeta) * <span class="tw-text-gray-400">({{ formNoticia.resumen.length }}/360)</span>
+        </label>
+        <textarea pTextarea rows="2" [(ngModel)]="formNoticia.resumen" maxlength="360" class="tw-w-full"></textarea>
+      </div>
+
+      <div>
+        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Contenido completo (se lee al abrir la noticia) *</label>
+        <textarea pTextarea rows="4" [(ngModel)]="formNoticia.contenido" class="tw-w-full"></textarea>
+      </div>
+
+      <!-- Imagen de la noticia -->
+      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-4 tw-items-center tw-bg-gray-50 tw-p-3 tw-rounded-xl tw-border tw-border-gray-200">
+        <div class="sm:tw-col-span-4">
+          <img
+            [src]="resolverImg(formNoticia.imagen_url)"
+            alt="Vista previa noticia"
+            class="tw-w-full tw-h-28 tw-object-cover tw-rounded-lg tw-border tw-border-gray-200"
+          />
+        </div>
+        <div class="sm:tw-col-span-8 tw-space-y-2">
+          <label class="tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-bg-gray-900 tw-text-white tw-text-xs tw-font-semibold tw-cursor-pointer hover:tw-bg-gray-800">
+            <i class="pi" [ngClass]="subiendoImagenNoticia ? 'pi-spin pi-spinner' : 'pi-upload'"></i>
+            <span>{{ subiendoImagenNoticia ? 'Subiendo imagen...' : 'Subir foto desde mi PC (máx. 5 MB)' }}</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="tw-hidden" (change)="onSubirImagen($event, 'noticia')" />
+          </label>
+          <div class="tw-flex tw-flex-wrap tw-gap-1">
+            <button
+              *ngFor="let p of imagenesPreset"
+              type="button"
+              class="tw-text-xs tw-px-2 tw-py-1 tw-rounded tw-border tw-border-gray-300 tw-bg-white hover:tw-bg-amber-50"
+              (click)="formNoticia.imagen_url = p.url"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <input pInputText [(ngModel)]="formNoticia.imagen_url" class="tw-w-full tw-text-xs" placeholder="O pega una URL https://..." />
+        </div>
+      </div>
+
+      <div class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 tw-pt-2">
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-5">
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <p-toggleswitch [(ngModel)]="formNoticia.publicada"></p-toggleswitch>
+            <span class="tw-text-sm tw-text-gray-700">Publicada (visible)</span>
+          </div>
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <p-toggleswitch [(ngModel)]="formNoticia.destacada"></p-toggleswitch>
+            <span class="tw-text-sm tw-text-gray-700">Destacar en portada</span>
+          </div>
+        </div>
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <label class="tw-text-xs tw-font-semibold tw-text-gray-600">Orden:</label>
+          <p-inputnumber [(ngModel)]="formNoticia.orden" [min]="1" [max]="99" [inputStyle]="{ width: '4.5rem' }"></p-inputnumber>
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancelar" severity="secondary" [text]="true" (click)="mostrarModalNoticia = false"></button>
+      <button
+        pButton
+        type="button"
+        icon="pi pi-check"
+        [label]="guardandoNoticia ? 'Guardando...' : 'Guardar Noticia'"
+        [disabled]="guardandoNoticia"
+        (click)="guardarNoticia()"
+      ></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmDialog></p-confirmDialog>
+</div>
