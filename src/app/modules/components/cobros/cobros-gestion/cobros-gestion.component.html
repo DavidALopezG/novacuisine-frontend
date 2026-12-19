@@ -6,7 +6,10 @@
         <i class="pi pi-wallet nova-toolbar-icon"></i>
         <div>
           <h2 class="nova-toolbar-title">Gestión de Cobros y Obligaciones</h2>
-          <p class="nova-toolbar-subtitle">Administración de cuotas, registros de pago e importación masiva.</p>
+          <p class="nova-toolbar-subtitle">
+            Administración de cuotas, registros de pago e importación masiva.
+            <p-tag severity="info" [value]="'Periodo activo: ' + periodoActivo" styleClass="tw-ml-2"></p-tag>
+          </p>
         </div>
       </div>
     </ng-template>
@@ -34,11 +37,26 @@
     *ngIf="deudaCritica" 
     severity="warn" 
     icon="pi pi-exclamation-triangle"
-    text="ALERTA: Existen estudiantes con 3 o más pagos vencidos acumulados." 
-    styleClass="tw-w-full tw-mb-4 animate-pulse">
+    text="ALERTA: Existen estudiantes con 3 o más pagos vencidos acumulados en el periodo consultado." 
+    styleClass="tw-w-full tw-mb-3 animate-pulse">
   </p-message>
 
-  <div class="filter-bar tw-flex tw-gap-3 tw-mb-4">
+  <div *ngIf="filtroPeriodo && deudaOtrosPeriodos && deudaOtrosPeriodos.obligaciones_pendientes > 0"
+    class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-bg-amber-50 tw-border tw-border-amber-200 tw-rounded-lg tw-px-4 tw-py-3 tw-mb-4 tw-text-sm tw-text-amber-900">
+    <div class="tw-flex tw-items-center tw-gap-2">
+      <i class="pi pi-info-circle tw-text-amber-600"></i>
+      <span>
+        Hay <strong>{{ deudaOtrosPeriodos.obligaciones_pendientes }}</strong> cobro(s) sin pagar de otros periodos
+        <span *ngIf="deudaOtrosPeriodos.periodos?.length">({{ deudaOtrosPeriodos.periodos.join(', ') }})</span>
+        por <strong>${{ deudaOtrosPeriodos.saldo_pendiente | number:'1.2-2' }}</strong>
+        ({{ deudaOtrosPeriodos.estudiantes }} estudiante(s)).
+      </span>
+    </div>
+    <button pButton type="button" label="Ver todos los periodos" icon="pi pi-history"
+      class="p-button-outlined p-button-warning p-button-sm" (click)="verTodosLosPeriodos()"></button>
+  </div>
+
+  <div class="filter-bar tw-flex tw-flex-wrap tw-gap-3 tw-mb-4">
     <p-iconfield iconPosition="left" styleClass="tw-flex-1">
       <p-inputicon class="pi pi-search"></p-inputicon>
       <input 
@@ -50,12 +68,22 @@
       />
     </p-iconfield>
 
+    <p-select
+      [options]="periodoFiltroOptions"
+      [(ngModel)]="filtroPeriodo"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="tw-w-64"
+      appendTo="body"
+      (onChange)="alCambiarPeriodo()">
+    </p-select>
+
     <p-select 
       [options]="estadoOptions" 
       [(ngModel)]="filtroEstado" 
       optionLabel="label" 
       optionValue="value" 
-      styleClass="tw-w-60" 
+      styleClass="tw-w-56" 
       appendTo="body">
     </p-select>
   </div>
@@ -76,6 +104,7 @@
       <tr>
         <th>ID</th>
         <th>Estudiante</th>
+        <th>Periodo</th>
         <th>Concepto</th>
         <th>Vence</th>
         <th class="tw-text-right">Base</th>
@@ -98,6 +127,7 @@
             <span class="tw-text-xs tw-text-gray-500">{{ o.codigo_estudiante || 'Sin código' }}</span>
           </div>
         </td>
+        <td><p-tag severity="secondary" [value]="o.periodo_academico || periodoActivo"></p-tag></td>
         <td>
           <span>{{ o.concepto || 'Cobro único' }}</span>
           <small *ngIf="o.numero_cuota" class="tw-block tw-text-gray-500">{{ o.plan_nombre }} · cuota {{ o.numero_cuota }}/{{ o.plan_total_cuotas }}</small>
@@ -152,9 +182,9 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="12" class="tw-text-center tw-py-8 tw-text-gray-400">
+        <td colspan="13" class="tw-text-center tw-py-8 tw-text-gray-400">
           <i class="pi pi-inbox tw-text-2xl tw-block tw-mb-2"></i>
-          No se encontraron obligaciones de cobro registradas.
+          No se encontraron obligaciones de cobro registradas para los filtros seleccionados.
         </td>
       </tr>
     </ng-template>
@@ -242,6 +272,18 @@
       </div>
 
       <div class="form-field tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-font-medium tw-text-sm">Periodo académico</label>
+        <p-select
+          [options]="periodoSelectorOptions"
+          [(ngModel)]="nuevaObligacion.periodo_academico"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="tw-w-full"
+          appendTo="body">
+        </p-select>
+      </div>
+
+      <div class="form-field tw-flex tw-flex-col tw-gap-1">
         <label class="tw-font-medium tw-text-sm">Fecha de Vencimiento</label>
         <input type="date" pInputText [(ngModel)]="nuevaObligacion.fecha_vencimiento" class="tw-w-full" />
       </div>
@@ -263,8 +305,20 @@
     <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
       <p class="tw-text-sm tw-text-gray-600">
         El archivo debe contener las columnas <strong>estudiante_id</strong> y <strong>monto_total</strong> en la primera fila. 
-        <em>fecha_vencimiento</em> es opcional.
+        <em>fecha_vencimiento</em>, <em>concepto</em> y <em>periodo_academico</em> son opcionales.
       </p>
+
+      <div class="form-field tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-font-medium tw-text-sm">Periodo por defecto para las filas importadas</label>
+        <p-select
+          [options]="periodoSelectorOptions"
+          [(ngModel)]="periodoImportacion"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="tw-w-full"
+          appendTo="body">
+        </p-select>
+      </div>
 
       <input type="file" accept=".xlsx,.xls" (change)="onArchivoSeleccionado($event)" class="tw-text-sm" />
 
@@ -300,7 +354,9 @@
   </p-dialog>
 
   <app-plan-pagos-dialog [(visible)]="mostrarPlan" [estudianteOptions]="estudianteOptions" [estudiantes]="estudiantes"
-    [titulaciones]="titulaciones" [estudianteInicial]="estudiantePlanInicial" (creado)="refrescarTodo()"></app-plan-pagos-dialog>
+    [titulaciones]="titulaciones" [estudianteInicial]="estudiantePlanInicial"
+    [periodosCatalogo]="periodosCatalogo" [periodoActivo]="filtroPeriodo || periodoActivo"
+    (creado)="refrescarTodo()"></app-plan-pagos-dialog>
 
   <app-estado-cuenta-dialog [(visible)]="mostrarEstadoCuenta" [estudianteId]="estudianteEstadoCuenta"
     (cambiado)="refrescarTodo()"></app-estado-cuenta-dialog>

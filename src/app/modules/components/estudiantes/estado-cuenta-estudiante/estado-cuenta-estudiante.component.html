@@ -12,7 +12,18 @@
       </div>
     </ng-template>
     <ng-template pTemplate="end">
-      <p-button label="Descargar / Imprimir" icon="pi pi-print" (onClick)="descargarEstadoCuenta()"></p-button>
+      <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <p-select
+          [options]="periodoFiltroOptions"
+          [(ngModel)]="filtroPeriodo"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="tw-w-56"
+          appendTo="body"
+          (onChange)="aplicarFiltroPeriodo()">
+        </p-select>
+        <p-button label="Descargar / Imprimir" icon="pi pi-print" (onClick)="descargarEstadoCuenta()"></p-button>
+      </div>
     </ng-template>
   </p-toolbar>
 
@@ -20,6 +31,16 @@
   <p-message *ngIf="error" severity="error" [text]="error" styleClass="tw-w-full tw-mb-4"></p-message>
 
   <ng-container *ngIf="!loading && !error">
+
+    <div *ngIf="filtroPeriodo && saldoOtrosPeriodos > 0"
+      class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-bg-amber-50 tw-border tw-border-amber-200 tw-rounded-lg tw-px-4 tw-py-3 tw-mb-4 tw-text-sm tw-text-amber-900">
+      <div class="tw-flex tw-items-center tw-gap-2">
+        <i class="pi pi-info-circle tw-text-amber-600"></i>
+        <span>Tienes un saldo pendiente de <strong>{{ saldoOtrosPeriodos | currency }}</strong> correspondiente a otros periodos académicos.</span>
+      </div>
+      <button pButton type="button" label="Ver todos los periodos" icon="pi pi-history"
+        class="p-button-outlined p-button-warning p-button-sm" (click)="verTodosLosPeriodos()"></button>
+    </div>
 
     <!-- KPIs -->
     <div class="kpi-grid">
@@ -82,6 +103,7 @@
                     {{ item.concepto || ('Cobro #' + item.obligacion_id) }}
                     <small *ngIf="item.numero_cuota" class="tw-block tw-text-gray-500">Cuota {{ item.numero_cuota
                       }}</small>
+                    <small *ngIf="item.periodo_academico" class="tw-block tw-text-xs tw-text-gray-400">Periodo {{ item.periodo_academico }}</small>
                   </td>
                   <td>{{ item.fecha_vencimiento | date:'shortDate' }}</td>
                   <td>{{ (item.monto_base ?? item.monto_total) | currency }}</td>

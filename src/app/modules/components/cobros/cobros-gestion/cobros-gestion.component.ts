@@ -44,6 +44,7 @@ interface Obligacion {
   monto_base?: number;
   recargo_acumulado?: number;
   estado: string;
+  periodo_academico?: string | null;
   fecha_pago: Date | null;
   comprobante_ruta?: string | null;
   comprobante_monto_declarado?: number | null;
@@ -86,9 +87,18 @@ export class CobrosGestionComponent implements OnInit {
   
   filtroTexto = '';
   filtroEstado = '';
+  filtroPeriodo = '';
+  periodoActivo = '2026-II';
+  periodosCatalogo: string[] = ['2026-I', '2026-II', '2027-I'];
   loading = true;
   error: string | null = null;
   deudaCritica = false;
+  deudaOtrosPeriodos: {
+    obligaciones_pendientes: number;
+    estudiantes: number;
+    saldo_pendiente: number | string;
+    periodos: string[];
+  } | null = null;
 
   // Opciones para desplegables
   estadoOptions = [
@@ -98,6 +108,30 @@ export class CobrosGestionComponent implements OnInit {
     { label: 'Pagado', value: 'PAGADO' },
     { label: 'Vencido', value: 'VENCIDO' }
   ];
+
+  get periodoFiltroOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    for (const o of this.obligaciones) {
+      if (o.periodo_academico) set.add(o.periodo_academico);
+    }
+    return [
+      ...Array.from(set).sort().reverse().map(p => ({
+        label: p === this.periodoActivo ? `Periodo ${p} (Actual)` : `Periodo ${p}`,
+        value: p
+      })),
+      { label: 'Todos los periodos (Histórico)', value: '' }
+    ];
+  }
+
+  get periodoSelectorOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    return Array.from(set).sort().reverse().map(p => ({
+      label: p === this.periodoActivo ? `${p} (Actual)` : p,
+      value: p
+    }));
+  }
 
   estudianteOptions: { label: string; value: number }[] = [];
   titulaciones: any[] = [];
@@ -149,11 +183,13 @@ export class CobrosGestionComponent implements OnInit {
     estudiante_id: 0,
     concepto: '',
     monto_total: 0,
-    fecha_vencimiento: ''
+    fecha_vencimiento: '',
+    periodo_academico: '2026-II'
   };
 
   // Importación Excel
   archivoSeleccionado: File | null = null;
+  periodoImportacion = '2026-II';
   importando = false;
   resumenImportacion: { message: string; total_filas: number; insertadas: any[]; errores: any[] } | null = null;
 
@@ -173,9 +209,7 @@ export class CobrosGestionComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.cargarObligaciones();
     this.cargarEstudiantes();
-    this.cargarResumen();
     this.titulacionesService.obtenerTitulaciones().subscribe({
       next: (t) => (this.titulaciones = t),
       error: () => {}
@@ -185,15 +219,47 @@ export class CobrosGestionComponent implements OnInit {
         if (cat?.metodos_pago?.length) {
           this.metodoPagoOptions = cat.metodos_pago.map((m: string) => ({ label: m, value: m }));
         }
+        if (cat?.periodos_academicos?.length) {
+          this.periodosCatalogo = cat.periodos_academicos;
+        }
+        const activo = cat?.config_general?.periodo_activo || cat?.config?.periodo_activo;
+        if (activo) {
+          this.periodoActivo = activo;
+        }
+        this.filtroPeriodo = this.periodoActivo;
+        this.nuevaObligacion.periodo_academico = this.periodoActivo;
+        this.periodoImportacion = this.periodoActivo;
+        this.cargarObligaciones();
+        this.cargarResumen();
       },
-      error: () => {}
+      error: () => {
+        this.filtroPeriodo = this.periodoActivo;
+        this.cargarObligaciones();
+        this.cargarResumen();
+      }
     });
   }
 
+  alCambiarPeriodo(): void {
+    this.cargarObligaciones();
+    this.cargarResumen();
+  }
+
+  verTodosLosPeriodos(): void {
+    this.filtroPeriodo = '';
+    this.alCambiarPeriodo();
+  }
+
   cargarResumen(): void {
-    this.cobrosService.obtenerResumen().subscribe({
-      next: (r) => (this.resumen = r?.resumen ?? null),
-      error: () => (this.resumen = null)
+    this.cobrosService.obtenerResumen(this.filtroPeriodo || undefined).subscribe({
+      next: (r) => {
+        this.resumen = r?.resumen ?? null;
+        this.deudaOtrosPeriodos = r?.deudaOtrosPeriodos ?? null;
+      },
+      error: () => {
+        this.resumen = null;
+        this.deudaOtrosPeriodos = null;
+      }
     });
   }
 
@@ -264,7 +330,7 @@ export class CobrosGestionComponent implements OnInit {
   cargarObligaciones(): void {
     this.loading = true;
     this.error = null;
-    this.cobrosService.obtenerObligaciones().subscribe({
+    this.cobrosService.obtenerObligaciones(this.filtroPeriodo || undefined).subscribe({
       next: (data: Obligacion[]) => {
         this.obligaciones = data;
         this.loading = false;
@@ -390,7 +456,13 @@ confirmarPago(): void {
   });
 }
   abrirModalNuevaObligacion(): void {
-    this.nuevaObligacion = { estudiante_id: 0, concepto: '', monto_total: 0, fecha_vencimiento: '' };
+    this.nuevaObligacion = {
+      estudiante_id: 0,
+      concepto: '',
+      monto_total: 0,
+      fecha_vencimiento: '',
+      periodo_academico: this.filtroPeriodo || this.periodoActivo
+    };
     this.mostrarModalObligacion = true;
   }
 
@@ -450,6 +522,7 @@ confirmarPago(): void {
   abrirModalImportar(): void {
     this.archivoSeleccionado = null;
     this.resumenImportacion = null;
+    this.periodoImportacion = this.filtroPeriodo || this.periodoActivo;
     this.mostrarModalImportar = true;
   }
 
@@ -464,7 +537,7 @@ confirmarPago(): void {
       return;
     }
     this.importando = true;
-    this.cobrosService.importarObligacionesExcel(this.archivoSeleccionado).subscribe({
+    this.cobrosService.importarObligacionesExcel(this.archivoSeleccionado, this.periodoImportacion).subscribe({
       next: (res) => {
         this.importando = false;
         this.resumenImportacion = res;

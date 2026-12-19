@@ -141,7 +141,7 @@ export class MisGruposComponent implements OnInit {
   estudianteAMatricular: string | null = null;
   guardandoMatricula = false;
 
-  get estudiantesDisponiblesOptions(): { label: string; value: string }[] {
+  get estudiantesDisponiblesOptions(): { label: string; value: string; otraTitulacion: boolean; nombreTitulacion: string }[] {
     const yaMatriculadosIds = new Set(this.estudiantesMatriculados.map(e => String(e.estudiante_id)));
     return this.estudiantes
       .filter(e => !yaMatriculadosIds.has(String(e.estudiante_id)))
@@ -151,9 +151,10 @@ export class MisGruposComponent implements OnInit {
         return aCoincide - bCoincide;
       })
       .map(e => ({
-        label: `${e.apellido} ${e.nombre} (${e.codigo_estudiante})${e.cedula ? ' · CI ' + e.cedula : ''}` +
-          (e.titulacion_id !== this.horarioMatriculaTitulacionId ? ' — otra titulación' : ''),
-        value: e.estudiante_id
+        label: `${e.apellido} ${e.nombre} (${e.codigo_estudiante})${e.cedula ? ' · CI ' + e.cedula : ''}`,
+        value: e.estudiante_id,
+        otraTitulacion: e.titulacion_id !== this.horarioMatriculaTitulacionId,
+        nombreTitulacion: e.nombre_titulacion || 'Otra titulación'
       }));
   }
 

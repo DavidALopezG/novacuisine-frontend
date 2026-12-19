@@ -92,12 +92,16 @@ export class GestionHorariosComponent implements OnInit {
 
   get periodosOptions(): { label: string; value: string }[] {
     const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivoDefault) set.add(this.periodoActivoDefault);
     for (const h of this.horarios) {
       if (h.periodo_academico) set.add(h.periodo_academico);
     }
     return [
-      { label: 'Todos los periodos', value: '' },
-      ...Array.from(set).sort().reverse().map(p => ({ label: `Periodo ${p}`, value: p }))
+      ...Array.from(set).sort().reverse().map(p => ({
+        label: p === this.periodoActivoDefault ? `Periodo ${p} (Actual)` : `Periodo ${p}`,
+        value: p
+      })),
+      { label: 'Todos los periodos', value: '' }
     ];
   }
 
@@ -149,7 +153,7 @@ export class GestionHorariosComponent implements OnInit {
 
   // Solo se puede matricular estudiantes de la misma titulación que la asignatura del grupo,
   // y se excluyen los que ya están matriculados en este bloque.
-  get estudiantesDisponiblesOptions(): { label: string; value: string }[] {
+  get estudiantesDisponiblesOptions(): { label: string; value: string; otraTitulacion: boolean; nombreTitulacion: string }[] {
     const yaMatriculadosIds = new Set(this.estudiantesMatriculados.map(e => String(e.estudiante_id)));
     // Antes esto filtraba también por e.titulacion_id === this.horarioMatriculaTitulacionId,
     // lo que ocultaba SILENCIOSAMENTE a cualquier estudiante de otra titulación — aunque
@@ -163,9 +167,10 @@ export class GestionHorariosComponent implements OnInit {
         return aCoincide - bCoincide;
       })
       .map(e => ({
-        label: `${e.apellido} ${e.nombre} (${e.codigo_estudiante})${e.cedula ? ' · CI ' + e.cedula : ''}` +
-          (e.titulacion_id !== this.horarioMatriculaTitulacionId ? ' — otra titulación' : ''),
-        value: e.estudiante_id
+        label: `${e.apellido} ${e.nombre} (${e.codigo_estudiante})${e.cedula ? ' · CI ' + e.cedula : ''}`,
+        value: e.estudiante_id,
+        otraTitulacion: e.titulacion_id !== this.horarioMatriculaTitulacionId,
+        nombreTitulacion: e.nombre_titulacion || 'Otra titulación'
       }));
   }
 
@@ -204,6 +209,9 @@ export class GestionHorariosComponent implements OnInit {
         if (periodoActivo) {
           this.periodoActivoDefault = periodoActivo;
           this.formHorario.periodo_academico = periodoActivo;
+          if (!this.filtroPeriodo) {
+            this.filtroPeriodo = periodoActivo;
+          }
         }
       },
       error: () => { /* usa fallback */ }

@@ -16,12 +16,20 @@
     </ng-template>
   </p-toolbar>
 
-  <!-- Buscador -->
+  <!-- Buscador y filtro de estado -->
   <div class="filter-bar">
     <p-iconfield iconPosition="left" styleClass="tw-flex-1">
       <p-inputicon class="pi pi-search"></p-inputicon>
-      <input type="text" pInputText placeholder="Buscar por nombre, código..." [(ngModel)]="filtro" class="tw-w-full">
+      <input type="text" pInputText placeholder="Buscar por nombre, cédula, correo o código..." [(ngModel)]="filtro" class="tw-w-full">
     </p-iconfield>
+    <p-select
+      [options]="estadoFiltroOptions"
+      [(ngModel)]="filtroEstado"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="estado-select"
+      appendTo="body">
+    </p-select>
   </div>
 
   <app-spinner [visible]="loading"></app-spinner>
@@ -43,6 +51,7 @@
         <th>Código</th>
         <th>Nombre Completo</th>
         <th>Email</th>
+        <th>Estado</th>
         <th>Fecha Ingreso</th>
         <th>Saldo Pendiente</th>
         <th class="tw-text-right">Acciones</th>
@@ -58,6 +67,12 @@
         <td class="student-code">{{ est.codigo_estudiante }}</td>
         <td class="student-name">{{ est.apellido }}, {{ est.nombre }}</td>
         <td>{{ est.email }}</td>
+        <td>
+          <p-tag
+            [severity]="est.activo === false ? 'secondary' : 'success'"
+            [value]="est.activo === false ? 'Inactivo' : 'Activo'">
+          </p-tag>
+        </td>
         <td>{{ est.fecha_ingreso | date:'mediumDate' }}</td>
         <td>
           <p-tag [severity]="saldoSeverity(est.saldo_pendiente)"
@@ -69,17 +84,24 @@
             class="p-button-outlined p-button-sm" (click)="verExpediente(est)"></button>
           <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-rounded"
             pTooltip="Editar estudiante" tooltipPosition="top" (click)="abrirModalEditarEstudiante(est)"></button>
+          <button pButton type="button"
+            [icon]="est.activo === false ? 'pi pi-check-circle' : 'pi pi-ban'"
+            [class]="est.activo === false ? 'p-button-text p-button-rounded p-button-success' : 'p-button-text p-button-rounded p-button-warning'"
+            [disabled]="cambiandoEstadoId === (est.estudiante_id + '')"
+            [pTooltip]="est.activo === false ? 'Reactivar cuenta' : 'Desactivar cuenta'"
+            tooltipPosition="top"
+            (click)="confirmarCambiarEstado(est)"></button>
           <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger"
-            pTooltip="Eliminar estudiante" tooltipPosition="top" (click)="confirmarEliminarEstudiante(est)"></button>
+            pTooltip="Eliminar estudiante (solo sin historial)" tooltipPosition="top" (click)="confirmarEliminarEstudiante(est)"></button>
         </td>
       </tr>
     </ng-template>
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="7" class="empty-state">
+        <td colspan="8" class="empty-state">
           <i class="pi pi-inbox"></i>
-          No se encontraron estudiantes registrados.
+          No se encontraron estudiantes con los filtros seleccionados.
         </td>
       </tr>
     </ng-template>
@@ -91,8 +113,8 @@
   <p-dialog
     [(visible)]="mostrarModalDetalle"
     [modal]="true"
-    [style]="{ width: '700px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [style]="{ width: '920px' }"
+    [breakpoints]="{ '960px': '95vw' }"
     [header]="'Expediente de ' + (estudianteSeleccionado?.nombre || '') + ' ' + (estudianteSeleccionado?.apellido || '')"
     (onHide)="cerrarModal()">
 
@@ -110,8 +132,32 @@
 
         <h4 class="section-title">Datos Generales</h4>
         <div class="dato-item">
+          <label>Estado de la cuenta</label>
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <p-tag [severity]="estudianteSeleccionado?.activo === false ? 'secondary' : 'success'"
+              [value]="estudianteSeleccionado?.activo === false ? 'Inactivo' : 'Activo'">
+            </p-tag>
+            <button *ngIf="estudianteSeleccionado" pButton type="button"
+              [label]="estudianteSeleccionado.activo === false ? 'Reactivar' : 'Desactivar'"
+              [icon]="estudianteSeleccionado.activo === false ? 'pi pi-check-circle' : 'pi pi-ban'"
+              class="p-button-text p-button-sm"
+              (click)="confirmarCambiarEstado(estudianteSeleccionado)"></button>
+          </div>
+        </div>
+        <div class="dato-item">
           <label>Titulación</label>
           <span>{{ nombreTitulacionSeleccionado }}</span>
+        </div>
+        <div class="dato-item" *ngIf="avanceMalla?.resumen">
+          <label>Nivel actual</label>
+          <p-tag [severity]="avanceMalla.resumen.carrera_completada ? 'success' : 'info'"
+            [value]="avanceMalla.resumen.nivel_actual_nombre">
+          </p-tag>
+        </div>
+        <div class="dato-item" *ngIf="avanceMalla?.resumen && avanceMalla.resumen.total_asignaturas > 0">
+          <label>Avance de malla ({{ avanceMalla.resumen.asignaturas_aprobadas }}/{{ avanceMalla.resumen.total_asignaturas }} aprobadas)</label>
+          <p-progressbar [value]="avanceMalla.resumen.porcentaje_malla" [showValue]="false" styleClass="malla-progressbar"></p-progressbar>
+          <small class="tw-text-gray-500">{{ avanceMalla.resumen.porcentaje_malla }}% completado</small>
         </div>
         <div class="dato-item">
           <label>Estado Financiero</label>
@@ -141,6 +187,93 @@
         <div *ngIf="recetasDelEstudiante.length === 0" class="empty-state empty-state--inline">
           <i class="pi pi-inbox"></i>
           No hay recetas asignadas aún.
+        </div>
+      </div>
+    </div>
+
+    <!-- Sección de Avance de Malla Curricular y Matrícula Rápida -->
+    <div class="malla-section" *ngIf="avanceMalla">
+      <div class="malla-section-header">
+        <div>
+          <h4 class="section-title tw-mb-1">Avance de Malla Curricular y Matrícula Rápida</h4>
+          <small class="tw-text-gray-500">
+            Aprueba las materias en curso para desbloquear el siguiente nivel y matricula directamente en los grupos vigentes.
+          </small>
+        </div>
+        <p-tag severity="info" [value]="'Periodo activo: ' + avanceMalla.periodo_activo"></p-tag>
+      </div>
+
+      <div *ngIf="!avanceMalla.tiene_titulacion || avanceMalla.niveles.length === 0" class="empty-state empty-state--inline">
+        <i class="pi pi-sitemap"></i>
+        Este estudiante no tiene asignaturas registradas en su titulación.
+      </div>
+
+      <div class="niveles-stack" *ngIf="avanceMalla.tiene_titulacion && avanceMalla.niveles.length > 0">
+        <div class="nivel-card" *ngFor="let niv of avanceMalla.niveles"
+          [class.nivel-card--completado]="niv.estado_nivel === 'COMPLETADO'"
+          [class.nivel-card--disponible]="niv.estado_nivel === 'DISPONIBLE'">
+
+          <div class="nivel-header">
+            <div class="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
+              <strong class="nivel-titulo">Nivel {{ niv.nivel_orden }} — {{ niv.nombre_nivel }}</strong>
+              <p-tag [severity]="estadoNivelSeverity(niv.estado_nivel)" [value]="estadoNivelLabel(niv.estado_nivel)"></p-tag>
+            </div>
+            <span class="nivel-contador">{{ niv.aprobadas }}/{{ niv.total_asignaturas }} aprobadas</span>
+          </div>
+
+          <div class="materias-list">
+            <div class="materia-row" *ngFor="let asig of niv.asignaturas">
+              <div class="materia-info">
+                <div class="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
+                  <span class="materia-nombre">{{ asig.nombre_asignatura }}</span>
+                  <p-tag [severity]="estadoAsignaturaSeverity(asig.estado)" [value]="asig.estado"></p-tag>
+                  <p-tag *ngIf="asig.es_electiva" severity="secondary" value="Electiva"></p-tag>
+                </div>
+                <small class="materia-meta" *ngIf="asig.periodo_academico">
+                  Periodo {{ asig.periodo_academico }}<ng-container *ngIf="asig.nota_final !== null"> · Nota: {{ asig.nota_final }}</ng-container>
+                </small>
+                <small class="materia-meta materia-bloqueo" *ngIf="asig.motivo_bloqueo">
+                  <i class="pi pi-lock"></i> {{ asig.motivo_bloqueo }}
+                </small>
+              </div>
+
+              <div class="materia-accion" *ngIf="estudianteSeleccionado?.activo !== false">
+                <!-- Aprobar rápido si está CURSANDO -->
+                <button *ngIf="asig.estado === 'CURSANDO' && asig.horario_id"
+                  pButton type="button" label="Aprobar" icon="pi pi-check"
+                  class="p-button-outlined p-button-success p-button-sm"
+                  [loading]="calificandoAsigId === asig.asignatura_id"
+                  [disabled]="calificandoAsigId === asig.asignatura_id"
+                  (click)="aprobarAsignaturaRapido(asig)">
+                </button>
+
+                <!-- Matrícula rápida si está desbloqueada y pendiente/reprobada -->
+                <ng-container *ngIf="asig.puede_matricular">
+                  <div class="matricula-rapida-box" *ngIf="asig.grupos_disponibles?.length > 0; else sinHorarios">
+                    <p-select
+                      [options]="opcionesGruposAsignatura(asig)"
+                      [(ngModel)]="grupoSeleccionadoPorAsig[asig.asignatura_id]"
+                      optionLabel="label"
+                      optionValue="value"
+                      optionDisabled="disabled"
+                      placeholder="Elegir grupo..."
+                      styleClass="grupo-rapido-select"
+                      appendTo="body">
+                    </p-select>
+                    <button pButton type="button" label="Matricular" icon="pi pi-plus"
+                      class="p-button-sm"
+                      [loading]="matriculandoAsigId === asig.asignatura_id"
+                      [disabled]="matriculandoAsigId === asig.asignatura_id || !grupoSeleccionadoPorAsig[asig.asignatura_id]"
+                      (click)="matricularRapido(asig)">
+                    </button>
+                  </div>
+                  <ng-template #sinHorarios>
+                    <small class="tw-text-gray-400 tw-italic">Sin grupos vigentes creados</small>
+                  </ng-template>
+                </ng-container>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

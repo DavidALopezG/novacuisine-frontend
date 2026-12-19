@@ -5,6 +5,7 @@ import { RecetasService } from '../../../../services/recetas/recetas.service';
 import { AsignaturasService } from '../../../../services/asignaturas/asignaturas.service';
 import { InsumosService } from '../../../../services/insumos/insumos.service';
 import { EstudiantesService } from '../../../../services/estudiantes/estudiantes.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 
@@ -32,6 +33,7 @@ interface Receta {
   porciones: number;
   tiempo_prep_min: number;
   usuario_creador_id?: string | number;
+  periodo_academico?: string | null;
   asignatura_id: number | null;
   nombre_asignatura: string | null;
   autor: string;
@@ -47,6 +49,7 @@ interface Insumo {
   nombre_insumo: string;
   costo_unitario: number;
   unidad_medida: string;
+  recetas_asociadas?: number;
 }
 
 interface IngredienteForm {
@@ -90,6 +93,7 @@ export class RecetarioMaestroComponent implements OnInit {
   recetas: Receta[] = [];
   asignaturas: any[] = [];
   catalogoInsumos: Insumo[] = [];
+  unidadesMedida: string[] = ['gramos', 'kilogramos', 'ml', 'litros', 'unidad'];
   estudiantes: any[] = [];
 
   loading = true;
@@ -98,6 +102,9 @@ export class RecetarioMaestroComponent implements OnInit {
 
   searchTerm = '';
   categoriaSeleccionada = 'Todas';
+  filtroPeriodo = '';
+  periodoActivo = '2026-II';
+  periodosCatalogo: string[] = ['2026-I', '2026-II', '2027-I'];
 
   // Opciones para los p-select (se recalculan cuando llegan las asignaturas)
   categoriaOptions: { label: string; value: string }[] = [{ label: 'Todas', value: 'Todas' }];
@@ -115,7 +122,8 @@ export class RecetarioMaestroComponent implements OnInit {
     porciones: 1,
     tiempo_prep_min: 0,
     precio_venta_sugerido: 0,
-    asignatura_id: null as number | null
+    asignatura_id: null as number | null,
+    periodo_academico: '2026-II'
   };
 
   ingredientesNuevaReceta: IngredienteForm[] = [];
@@ -148,13 +156,28 @@ export class RecetarioMaestroComponent implements OnInit {
   recetaAsignarNombre = '';
   recetaAsignarTitulacionId: number | null = null;
   estudianteSeleccionadoId: string | null = null;
+  periodoAsignacion = '2026-II';
   asignando = false;
+
+  // ── MODAL 4: Catálogo global de insumos (Crear / Editar / Eliminar) ──
+  mostrarModalCatalogoInsumos = false;
+  busquedaInsumo = '';
+  mostrarFormCatalogoInsumo = false;
+  insumoEditandoId: number | null = null;
+  insumoEditandoRecetas = 0;
+  guardandoCatalogoInsumo = false;
+  formCatalogoInsumo = {
+    nombre_insumo: '',
+    unidad_medida: '',
+    costo_unitario: 0
+  };
 
   constructor(
     private recetasService: RecetasService,
     private asignaturasService: AsignaturasService,
     private insumosService: InsumosService,
     private estudiantesService: EstudiantesService,
+    private parametrosService: ParametrosService,
     private notif: NotificacionService,
     private confirmacion: ConfirmationService
   ) {}
@@ -169,6 +192,7 @@ export class RecetarioMaestroComponent implements OnInit {
       }
     } catch {}
     this.cargarAsignaturas();
+    this.cargarCatalogoParametros();
     this.cargarRecetas();
     this.cargarCatalogoInsumos();
     this.cargarEstudiantes();
@@ -215,6 +239,33 @@ export class RecetarioMaestroComponent implements OnInit {
     });
   }
 
+  cargarCatalogoParametros(): void {
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat) => {
+        if (Array.isArray(cat?.unidades_medida) && cat.unidades_medida.length > 0) {
+          this.unidadesMedida = cat.unidades_medida;
+        }
+        if (Array.isArray(cat?.periodos_academicos) && cat.periodos_academicos.length > 0) {
+          this.periodosCatalogo = cat.periodos_academicos;
+        }
+        const activo = cat?.config_general?.periodo_activo || cat?.config?.periodo_activo;
+        if (activo) {
+          this.periodoActivo = activo;
+        }
+        if (!this.filtroPeriodo) {
+          this.filtroPeriodo = this.periodoActivo;
+        }
+        this.formReceta.periodo_academico = this.periodoActivo;
+        this.periodoAsignacion = this.periodoActivo;
+      },
+      error: () => {
+        if (!this.filtroPeriodo) {
+          this.filtroPeriodo = this.periodoActivo;
+        }
+      }
+    });
+  }
+
   cargarEstudiantes(): void {
     this.estudiantesService.getEstudiantes().subscribe({
       next: (data) => (this.estudiantes = data),
@@ -224,11 +275,36 @@ export class RecetarioMaestroComponent implements OnInit {
 
   // ─────────────────── FILTRO ─────────────────────────────
 
+  get periodoFiltroOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    for (const r of this.recetas) {
+      if (r.periodo_academico) set.add(r.periodo_academico);
+    }
+    return [
+      ...Array.from(set).sort().reverse().map(p => ({
+        label: p === this.periodoActivo ? `Periodo ${p} (Actual)` : `Periodo ${p}`,
+        value: p
+      })),
+      { label: 'Todos los periodos', value: '' }
+    ];
+  }
+
+  get periodoSelectorOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    return Array.from(set).sort().reverse().map(p => ({
+      label: p === this.periodoActivo ? `${p} (Actual)` : p,
+      value: p
+    }));
+  }
+
   get recetasFiltradas(): Receta[] {
     return this.recetas.filter(r => {
       const b = r.nombre.toLowerCase().includes(this.searchTerm.toLowerCase());
       const c = this.categoriaSeleccionada === 'Todas' || r.nombre_asignatura === this.categoriaSeleccionada;
-      return b && c;
+      const p = !this.filtroPeriodo || (r.periodo_academico || this.periodoActivo) === this.filtroPeriodo;
+      return b && c && p;
     });
   }
 
@@ -239,7 +315,38 @@ export class RecetarioMaestroComponent implements OnInit {
   }
 
   get insumoOptions(): { label: string; value: number }[] {
-    return this.catalogoInsumos.map(i => ({ label: `${i.nombre_insumo} (${i.unidad_medida})`, value: i.insumo_id }));
+    return this.catalogoInsumos.map(i => {
+      const costoNum = Number(i.costo_unitario || 0);
+      const costoTexto = costoNum > 0 ? ` · $${this.formatearCostoInsumo(costoNum)}/${i.unidad_medida}` : '';
+      return {
+        label: `${i.nombre_insumo} (${i.unidad_medida})${costoTexto}`,
+        value: i.insumo_id
+      };
+    });
+  }
+
+  get unidadInsumoSeleccionado(): string {
+    if (!this.selectorInsumoId) return '';
+    const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === Number(this.selectorInsumoId));
+    return insumo?.unidad_medida || '';
+  }
+
+  get insumosFiltrados(): Insumo[] {
+    const q = this.busquedaInsumo.trim().toLowerCase();
+    if (!q) return this.catalogoInsumos;
+    return this.catalogoInsumos.filter(i =>
+      i.nombre_insumo.toLowerCase().includes(q) || i.unidad_medida.toLowerCase().includes(q)
+    );
+  }
+
+  formatearCostoInsumo(valor: number | string | null | undefined): string {
+    const n = Number(valor || 0);
+    if (!Number.isFinite(n)) return '0.00';
+    const fixed4 = n.toFixed(4);
+    // Mostrar al menos 2 decimales y hasta 4 si tiene precisión menor al centavo
+    const trimmed = fixed4.replace(/0+$/, '');
+    const decPart = trimmed.split('.')[1] || '';
+    return decPart.length <= 2 ? n.toFixed(2) : trimmed;
   }
 
   get estudianteOptions(): { label: string; value: string }[] {
@@ -251,7 +358,14 @@ export class RecetarioMaestroComponent implements OnInit {
   abrirModalNuevaReceta(): void {
     this.modoEdicion = false;
     this.recetaSeleccionadaId = null;
-    this.formReceta = { nombre: '', porciones: 1, tiempo_prep_min: 0, precio_venta_sugerido: 0, asignatura_id: null };
+    this.formReceta = {
+      nombre: '',
+      porciones: 1,
+      tiempo_prep_min: 0,
+      precio_venta_sugerido: 0,
+      asignatura_id: null,
+      periodo_academico: this.filtroPeriodo || this.periodoActivo
+    };
     this.ingredientesNuevaReceta = [];
     this.pasosNuevaReceta = [];
     this.nuevoPasoTextoNueva = '';
@@ -267,7 +381,8 @@ export class RecetarioMaestroComponent implements OnInit {
       porciones: receta.porciones,
       tiempo_prep_min: receta.tiempo_prep_min,
       precio_venta_sugerido: Number(receta.precio_venta_sugerido || 0),
-      asignatura_id: receta.asignatura_id
+      asignatura_id: receta.asignatura_id,
+      periodo_academico: receta.periodo_academico || this.periodoActivo
     };
     this.mostrarModalReceta = true;
   }
@@ -303,9 +418,19 @@ export class RecetarioMaestroComponent implements OnInit {
         this.agregarPaso('nueva');
       }
 
+      const invalido = this.validarListaIngredientes(this.ingredientesNuevaReceta);
+      if (invalido) {
+        this.notif.advertencia(invalido);
+        return;
+      }
+
       const payload = {
         ...this.formReceta,
-        insumos: this.ingredientesNuevaReceta.map(i => ({ insumo_id: i.insumo_id, cantidad: i.cantidad, es_al_gusto: i.es_al_gusto })),
+        insumos: this.ingredientesNuevaReceta.map(i => ({
+          insumo_id: i.insumo_id,
+          cantidad: i.es_al_gusto ? 0 : Number(i.cantidad),
+          es_al_gusto: i.es_al_gusto
+        })),
         contenido_json: this.pasosNuevaReceta.length > 0 ? { pasos: this.pasosNuevaReceta } : null
       };
 
@@ -397,6 +522,24 @@ export class RecetarioMaestroComponent implements OnInit {
     lista.splice(index, 1);
   }
 
+  toggleAlGustoIngrediente(ing: IngredienteForm): void {
+    ing.es_al_gusto = !ing.es_al_gusto;
+    if (ing.es_al_gusto) {
+      ing.cantidad = 0;
+    } else if (!ing.cantidad || Number(ing.cantidad) <= 0) {
+      ing.cantidad = 1;
+    }
+  }
+
+  private validarListaIngredientes(lista: IngredienteForm[]): string | null {
+    for (const ing of lista) {
+      if (!ing.es_al_gusto && (!Number.isFinite(Number(ing.cantidad)) || Number(ing.cantidad) <= 0)) {
+        return `La cantidad de "${ing.nombre_insumo}" debe ser mayor a 0 (o márcalo como al gusto).`;
+      }
+    }
+    return null;
+  }
+
   // ─────────────────── PASOS DE PREPARACIÓN ───────────────
   // Se guardan en recetas_versiones.contenido_json como { pasos: string[] }
 
@@ -429,25 +572,166 @@ export class RecetarioMaestroComponent implements OnInit {
   }
 
   crearInsumoRapido(target: 'nueva' | 'version'): void {
-    if (!this.nuevoInsumoNombre.trim() || !this.nuevoInsumoUnidad.trim() || this.nuevoInsumoCosto < 0) {
-      this.notif.advertencia('Completa nombre, costo y unidad de medida del nuevo insumo.');
+    const costo = this.nuevoInsumoCosto === null || this.nuevoInsumoCosto === undefined ? 0 : Number(this.nuevoInsumoCosto);
+    if (!this.nuevoInsumoNombre.trim() || !this.nuevoInsumoUnidad.trim() || costo < 0) {
+      this.notif.advertencia('Completa nombre, unidad de medida y costo unitario válido (0 o mayor).');
       return;
     }
     this.insumosService.crearInsumo({
-      nombre_insumo: this.nuevoInsumoNombre,
-      costo_unitario: this.nuevoInsumoCosto,
-      unidad_medida: this.nuevoInsumoUnidad
+      nombre_insumo: this.nuevoInsumoNombre.trim(),
+      costo_unitario: costo,
+      unidad_medida: this.nuevoInsumoUnidad.trim()
     }).subscribe({
       next: (resp) => {
         const nuevo: Insumo = resp.insumo;
-        this.catalogoInsumos = [...this.catalogoInsumos, nuevo]; // nueva referencia para CD
+        this.catalogoInsumos = [...this.catalogoInsumos, nuevo].sort((a, b) =>
+          a.nombre_insumo.localeCompare(b.nombre_insumo)
+        );
         this.selectorInsumoId = nuevo.insumo_id;
         this.nuevoInsumoNombre = '';
         this.nuevoInsumoCosto = 0;
         this.nuevoInsumoUnidad = '';
-        this.notif.exito(`Insumo "${nuevo.nombre_insumo}" creado y seleccionado. Ajusta la cantidad y presiona "Agregar".`);
+        this.notif.exito(`Insumo "${nuevo.nombre_insumo}" creado y seleccionado. Ahora indica la cantidad para esta receta y presiona "Agregar".`);
       },
       error: (err) => this.notif.error(err?.error?.error || 'No se pudo crear el insumo.')
+    });
+  }
+
+  // ─────────────────── MODAL 4: CATÁLOGO DE INSUMOS ───────
+
+  abrirModalCatalogoInsumos(): void {
+    this.busquedaInsumo = '';
+    this.cancelarFormCatalogoInsumo();
+    this.cargarCatalogoInsumos();
+    this.mostrarModalCatalogoInsumos = true;
+  }
+
+  cerrarModalCatalogoInsumos(): void {
+    this.mostrarModalCatalogoInsumos = false;
+    this.cancelarFormCatalogoInsumo();
+  }
+
+  iniciarNuevoInsumoCatalogo(): void {
+    this.insumoEditandoId = null;
+    this.insumoEditandoRecetas = 0;
+    this.formCatalogoInsumo = { nombre_insumo: '', unidad_medida: '', costo_unitario: 0 };
+    this.mostrarFormCatalogoInsumo = true;
+  }
+
+  iniciarEdicionInsumoCatalogo(insumo: Insumo): void {
+    this.insumoEditandoId = insumo.insumo_id;
+    this.insumoEditandoRecetas = Number(insumo.recetas_asociadas || 0);
+    this.formCatalogoInsumo = {
+      nombre_insumo: insumo.nombre_insumo,
+      unidad_medida: insumo.unidad_medida,
+      costo_unitario: Number(insumo.costo_unitario || 0)
+    };
+    this.mostrarFormCatalogoInsumo = true;
+  }
+
+  cancelarFormCatalogoInsumo(): void {
+    this.mostrarFormCatalogoInsumo = false;
+    this.insumoEditandoId = null;
+    this.insumoEditandoRecetas = 0;
+    this.formCatalogoInsumo = { nombre_insumo: '', unidad_medida: '', costo_unitario: 0 };
+  }
+
+  guardarInsumoCatalogo(): void {
+    const nombre = (this.formCatalogoInsumo.nombre_insumo || '').trim();
+    const unidad = (this.formCatalogoInsumo.unidad_medida || '').trim();
+    const costo = this.formCatalogoInsumo.costo_unitario == null ? 0 : Number(this.formCatalogoInsumo.costo_unitario);
+
+    if (nombre.length < 2) {
+      this.notif.advertencia('El nombre del insumo debe tener al menos 2 caracteres.');
+      return;
+    }
+    if (!unidad) {
+      this.notif.advertencia('La unidad de medida es obligatoria.');
+      return;
+    }
+    if (!Number.isFinite(costo) || costo < 0 || costo > 100000) {
+      this.notif.advertencia('El costo unitario debe ser un número entre 0 y 100000.');
+      return;
+    }
+
+    const payload = { nombre_insumo: nombre, unidad_medida: unidad, costo_unitario: costo };
+    this.guardandoCatalogoInsumo = true;
+
+    if (this.insumoEditandoId) {
+      const idActualizado = this.insumoEditandoId;
+      this.insumosService.actualizarInsumo(idActualizado, payload).subscribe({
+        next: (resp) => {
+          const actualizado: Insumo = resp.insumo;
+          this.catalogoInsumos = this.catalogoInsumos
+            .map(i => (Number(i.insumo_id) === Number(idActualizado) ? actualizado : i))
+            .sort((a, b) => a.nombre_insumo.localeCompare(b.nombre_insumo));
+
+          // Sincronizar etiquetas si hay un modal de receta abierto con ese insumo
+          for (const lista of [this.ingredientesNuevaReceta, this.ingredientesVersion]) {
+            for (const item of lista) {
+              if (Number(item.insumo_id) === Number(idActualizado)) {
+                item.nombre_insumo = actualizado.nombre_insumo;
+                item.unidad_medida = actualizado.unidad_medida;
+              }
+            }
+          }
+
+          if (Number(actualizado.recetas_asociadas || 0) > 0) {
+            this.cargarRecetas();
+          }
+
+          this.notif.exito('Insumo actualizado correctamente.');
+          this.guardandoCatalogoInsumo = false;
+          this.cancelarFormCatalogoInsumo();
+        },
+        error: (err) => {
+          this.notif.error(err?.error?.error || 'No se pudo actualizar el insumo.');
+          this.guardandoCatalogoInsumo = false;
+        }
+      });
+    } else {
+      this.insumosService.crearInsumo(payload).subscribe({
+        next: (resp) => {
+          const nuevo: Insumo = resp.insumo;
+          this.catalogoInsumos = [...this.catalogoInsumos, nuevo].sort((a, b) =>
+            a.nombre_insumo.localeCompare(b.nombre_insumo)
+          );
+          this.notif.exito(`Insumo "${nuevo.nombre_insumo}" creado correctamente.`);
+          this.guardandoCatalogoInsumo = false;
+          this.cancelarFormCatalogoInsumo();
+        },
+        error: (err) => {
+          this.notif.error(err?.error?.error || 'No se pudo crear el insumo.');
+          this.guardandoCatalogoInsumo = false;
+        }
+      });
+    }
+  }
+
+  eliminarInsumoCatalogo(insumo: Insumo): void {
+    this.confirmacion.confirm({
+      header: 'Eliminar insumo del catálogo',
+      message: `¿Seguro que deseas eliminar "${insumo.nombre_insumo}" (${insumo.unidad_medida}) del catálogo?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Eliminar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.insumosService.eliminarInsumo(insumo.insumo_id).subscribe({
+          next: () => {
+            this.catalogoInsumos = this.catalogoInsumos.filter(i => Number(i.insumo_id) !== Number(insumo.insumo_id));
+            if (Number(this.selectorInsumoId) === Number(insumo.insumo_id)) {
+              this.selectorInsumoId = null;
+            }
+            if (Number(this.insumoEditandoId) === Number(insumo.insumo_id)) {
+              this.cancelarFormCatalogoInsumo();
+            }
+            this.notif.exito(`Insumo "${insumo.nombre_insumo}" eliminado.`);
+          },
+          error: (err) => this.notif.error(err?.error?.error || 'No se pudo eliminar el insumo.')
+        });
+      }
     });
   }
 
@@ -534,11 +818,21 @@ export class RecetarioMaestroComponent implements OnInit {
       return;
     }
 
+    const invalido = this.validarListaIngredientes(this.ingredientesVersion);
+    if (invalido) {
+      this.notif.advertencia(invalido);
+      return;
+    }
+
     const nuevoNumero = this.incrementarVersion(this.numeroVersionActual);
     const payload = {
       numero_version: nuevoNumero,
       precio_venta_sugerido: this.precioVentaActual,
-      insumos: this.ingredientesVersion.map(i => ({ insumo_id: i.insumo_id, cantidad: i.cantidad, es_al_gusto: i.es_al_gusto })),
+      insumos: this.ingredientesVersion.map(i => ({
+        insumo_id: i.insumo_id,
+        cantidad: i.es_al_gusto ? 0 : Number(i.cantidad),
+        es_al_gusto: i.es_al_gusto
+      })),
       contenido_json: this.pasosVersion.length > 0 ? { pasos: this.pasosVersion } : null
     };
 
@@ -588,6 +882,7 @@ export class RecetarioMaestroComponent implements OnInit {
     this.recetaAsignarNombre = receta.nombre;
     this.recetaAsignarTitulacionId = this.asignaturas.find(a => a.asignatura_id === receta.asignatura_id)?.titulacion_id ?? null;
     this.estudianteSeleccionadoId = null;
+    this.periodoAsignacion = this.periodoActivo;
     this.mostrarModalAsignar = true;
   }
 
@@ -626,7 +921,7 @@ export class RecetarioMaestroComponent implements OnInit {
 
   private ejecutarAsignacion(): void {
     this.asignando = true;
-    this.recetasService.asignarReceta(this.recetaAsignarId!, this.estudianteSeleccionadoId!).subscribe({
+    this.recetasService.asignarReceta(this.recetaAsignarId!, this.estudianteSeleccionadoId!, this.periodoAsignacion).subscribe({
       next: (resp) => { this.notif.exito(resp?.message || 'Receta asignada.'); this.asignando = false; this.cerrarModalAsignar(); },
       error: (err) => { this.notif.error(err?.error?.error || 'No se pudo asignar la receta.'); this.asignando = false; }
     });

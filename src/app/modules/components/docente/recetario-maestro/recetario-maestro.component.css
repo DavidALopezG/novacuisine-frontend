@@ -143,21 +143,71 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   background: #f7f7f7;
-  padding: 6px 6px 6px 12px;
+  padding: 6px 8px 6px 12px;
   border-radius: 8px;
   font-size: 0.85rem;
 }
 
-.selector-ingrediente {
+.ingrediente-nombre {
+  font-weight: 500;
+  color: var(--nova-black);
+  flex: 1;
+  min-width: 0;
+}
+
+.ingrediente-controles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ingrediente-unidad {
+  font-size: 0.8rem;
+  color: #666;
+  min-width: 38px;
+}
+
+.al-gusto-badge {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: #7a5c00;
+  background: rgba(184, 134, 11, 0.12);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+::ng-deep .cantidad-inline-input {
+  width: 88px;
+}
+
+::ng-deep .cantidad-inline-input .p-inputnumber-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.84rem;
+  text-align: right;
+}
+
+.selector-ingrediente-grid {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
   margin-bottom: 8px;
 }
 
+.cantidad-field {
+  width: 145px;
+  flex-shrink: 0;
+}
+
+.selector-add-btn {
+  flex-shrink: 0;
+}
+
 ::ng-deep .cantidad-input {
-  max-width: 120px;
+  width: 100%;
 }
 
 ::ng-deep .cantidad-input .p-inputnumber-input {
@@ -177,6 +227,10 @@
   cursor: pointer;
 }
 
+.insumos-acciones-extra {
+  margin: 4px 0 6px;
+}
+
 .nuevo-insumo-details {
   margin: 6px 0 4px;
   font-size: 0.82rem;
@@ -186,12 +240,85 @@
 .nuevo-insumo-details summary {
   cursor: pointer;
   color: var(--nova-gold);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .nuevo-insumo-form {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  background: #fafafa;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+}
+
+.nuevo-insumo-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-hint {
+  display: block;
+  font-size: 0.76rem;
+  color: #6c757d;
+  line-height: 1.35;
+}
+
+.field-hint-info {
+  margin-top: 4px;
+  color: #1d5b96;
+}
+
+.nuevo-insumo-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Catálogo de Insumos (Modal 4) */
+.catalogo-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.catalogo-form-card {
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.catalogo-form-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+  font-size: 0.92rem;
+  color: var(--nova-black);
+}
+
+.catalogo-form-title i {
+  color: var(--nova-gold);
+}
+
+.catalogo-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.catalogo-form-actions {
+  display: flex;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 10px;
 }

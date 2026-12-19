@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { EstudiantesService } from './../../../../services/estudiantes/estudiantes.service';
 import { RecetasService } from './../../../../services/recetas/recetas.service';
 import { TitulacionesService } from './../../../../services/titulaciones/titulaciones.service';
+import { HorariosService } from './../../../../services/horarios/horarios.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 import { APP_CONFIG } from '../../../../config/app.config.env';
@@ -22,6 +23,7 @@ import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DividerModule } from 'primeng/divider';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ProgressBarModule } from 'primeng/progressbar';
 
 @Component({
   selector: 'app-estudiantes',
@@ -43,6 +45,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
     TooltipModule,
     DividerModule,
     ConfirmDialogModule,
+    ProgressBarModule,
   ],
   providers: [ConfirmationService],
   templateUrl: './estudiantes.component.html',
@@ -52,6 +55,11 @@ export class EstudiantesComponent implements OnInit {
   // Datos
   listaEstudiantes: any[] = [];
   recetasDelEstudiante: any[] = [];
+  avanceMalla: any = null;
+  grupoSeleccionadoPorAsig: { [asigId: number]: number | null } = {};
+  matriculandoAsigId: number | null = null;
+  calificandoAsigId: number | null = null;
+  cambiandoEstadoId: string | null = null;
   estudianteSeleccionado: any = null;
   titulaciones: any[] = []; // catálogo para el select del modal de registro
   catalogoRecetas: any[] = []; // catálogo para el select de "Asignar receta"
@@ -60,6 +68,12 @@ export class EstudiantesComponent implements OnInit {
   loading = false;
   error: string | null = null;
   filtro = '';
+  filtroEstado: 'ACTIVOS' | 'INACTIVOS' | 'TODOS' = 'ACTIVOS';
+  estadoFiltroOptions = [
+    { label: 'Solo activos', value: 'ACTIVOS' },
+    { label: 'Solo inactivos', value: 'INACTIVOS' },
+    { label: 'Todos los estados', value: 'TODOS' }
+  ];
 
   // Modales
   mostrarModalDetalle = false;
@@ -114,6 +128,7 @@ export class EstudiantesComponent implements OnInit {
     private estudiantesService: EstudiantesService,
     private recetasService: RecetasService,
     private titulacionesService: TitulacionesService,
+    private horariosService: HorariosService,
     private notif: NotificacionService,
     private confirmacion: ConfirmationService
   ) {}
@@ -159,15 +174,20 @@ export class EstudiantesComponent implements OnInit {
   // --- BUSCADOR ---
 
   get estudiantesFiltrados() {
-    if (!this.filtro) return this.listaEstudiantes;
-    const busqueda = this.filtro.toLowerCase();
-    return this.listaEstudiantes.filter(e =>
-      e.nombre?.toLowerCase().includes(busqueda) ||
-      e.apellido?.toLowerCase().includes(busqueda) ||
-      e.codigo_estudiante?.toLowerCase().includes(busqueda) ||
-      String(e.cedula || e.estudiante_id || '').toLowerCase().includes(busqueda) ||
-      e.email?.toLowerCase().includes(busqueda)
-    );
+    const busqueda = this.filtro.trim().toLowerCase();
+    return this.listaEstudiantes.filter(e => {
+      const esActivo = e.activo !== false;
+      if (this.filtroEstado === 'ACTIVOS' && !esActivo) return false;
+      if (this.filtroEstado === 'INACTIVOS' && esActivo) return false;
+      if (!busqueda) return true;
+      return (
+        e.nombre?.toLowerCase().includes(busqueda) ||
+        e.apellido?.toLowerCase().includes(busqueda) ||
+        e.codigo_estudiante?.toLowerCase().includes(busqueda) ||
+        String(e.cedula || e.estudiante_id || '').toLowerCase().includes(busqueda) ||
+        e.email?.toLowerCase().includes(busqueda)
+      );
+    });
   }
 
   saldoSeverity(saldo: number): 'warn' | 'success' {
@@ -183,7 +203,9 @@ export class EstudiantesComponent implements OnInit {
     this.estudiantesService.getPerfilCompleto(estudiante.estudiante_id).subscribe({
       next: (res) => {
         this.recetasDelEstudiante = res.recetas || [];
-        // Refresca con los datos más recientes del estudiante (ej. foto_ruta tras un cambio)
+        this.avanceMalla = res.avanceMalla || null;
+        this.precargarGruposRapidos();
+        // Refresca con los datos más recientes del estudiante (ej. foto_ruta o estado activo)
         if (res.estudiante) {
           this.estudianteSeleccionado = { ...this.estudianteSeleccionado, ...res.estudiante };
         }
@@ -193,7 +215,155 @@ export class EstudiantesComponent implements OnInit {
       error: (err) => {
         console.error('Error al cargar expediente', err);
         this.loading = false;
-        this.notif.error('Error al cargar las recetas del estudiante');
+        this.notif.error('Error al cargar el expediente del estudiante');
+      }
+    });
+  }
+
+  private precargarGruposRapidos(): void {
+    this.grupoSeleccionadoPorAsig = {};
+    if (!this.avanceMalla?.niveles) return;
+    for (const niv of this.avanceMalla.niveles) {
+      for (const asig of niv.asignaturas || []) {
+        const disponibles = (asig.grupos_disponibles || []).filter((g: any) => g.cupos_disponibles > 0);
+        const primero = disponibles[0] || asig.grupos_disponibles?.[0] || null;
+        if (primero) {
+          this.grupoSeleccionadoPorAsig[asig.asignatura_id] = primero.horario_id;
+        }
+      }
+    }
+  }
+
+  opcionesGruposAsignatura(asig: any): { label: string; value: number; disabled?: boolean }[] {
+    return (asig.grupos_disponibles || []).map((g: any) => ({
+      label: `${g.periodo_academico}${g.es_periodo_activo ? ' ★' : ''} · ${g.dias_texto} ${g.hora_inicio}-${g.hora_fin} · ${g.aula} (${g.alumnos_matriculados}/${g.cupo_maximo})`,
+      value: g.horario_id,
+      disabled: g.cupos_disponibles <= 0
+    }));
+  }
+
+  estadoNivelLabel(estado: string): string {
+    switch (estado) {
+      case 'COMPLETADO': return 'Completado';
+      case 'EN_CURSO': return 'En curso';
+      case 'DISPONIBLE': return 'Listo para matricular';
+      default: return 'Nivel futuro';
+    }
+  }
+
+  estadoNivelSeverity(estado: string): 'success' | 'info' | 'warn' | 'secondary' {
+    switch (estado) {
+      case 'COMPLETADO': return 'success';
+      case 'EN_CURSO': return 'info';
+      case 'DISPONIBLE': return 'warn';
+      default: return 'secondary';
+    }
+  }
+
+  estadoAsignaturaSeverity(estado: string): 'success' | 'info' | 'danger' | 'secondary' {
+    switch (estado) {
+      case 'APROBADO': return 'success';
+      case 'CURSANDO': return 'info';
+      case 'REPROBADO': return 'danger';
+      default: return 'secondary';
+    }
+  }
+
+  matricularRapido(asig: any, forzar = false): void {
+    if (!this.estudianteSeleccionado || this.matriculandoAsigId) return;
+    const horarioId = this.grupoSeleccionadoPorAsig[asig.asignatura_id];
+    if (!horarioId) {
+      this.notif.advertencia('Selecciona un grupo/horario disponible para matricular.');
+      return;
+    }
+
+    this.matriculandoAsigId = asig.asignatura_id;
+    this.horariosService.matricularEstudiante(horarioId, String(this.estudianteSeleccionado.estudiante_id), forzar).subscribe({
+      next: (res) => {
+        this.matriculandoAsigId = null;
+        this.notif.exito(res?.message || `Estudiante matriculado en ${asig.nombre_asignatura}.`);
+        this.verExpediente(this.estudianteSeleccionado);
+      },
+      error: (err) => {
+        this.matriculandoAsigId = null;
+        if (err?.error?.tipo === 'CRUCE_HORARIO_ESTUDIANTE' && !forzar) {
+          this.confirmacion.confirm({
+            header: 'Cruce de horario detectado',
+            message: `${err.error.error} ¿Deseas matricular al estudiante de todas formas en "${asig.nombre_asignatura}"?`,
+            icon: 'pi pi-exclamation-triangle',
+            acceptLabel: 'Matricular de todas formas',
+            rejectLabel: 'Cancelar',
+            acceptButtonStyleClass: 'p-button-warning',
+            rejectButtonStyleClass: 'p-button-text',
+            accept: () => this.matricularRapido(asig, true)
+          });
+          return;
+        }
+        this.notif.error(err?.error?.error || 'No se pudo matricular en esta asignatura.');
+      }
+    });
+  }
+
+  aprobarAsignaturaRapido(asig: any): void {
+    if (!this.estudianteSeleccionado || !asig.horario_id || this.calificandoAsigId) return;
+    this.confirmacion.confirm({
+      header: 'Aprobar asignatura',
+      message: `¿Confirmas marcar "${asig.nombre_asignatura}" como APROBADA para ${this.estudianteSeleccionado.nombre} ${this.estudianteSeleccionado.apellido}? Esto desbloqueará el siguiente nivel si completa las materias obligatorias.`,
+      icon: 'pi pi-check-circle',
+      acceptLabel: 'Sí, aprobar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-success',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.calificandoAsigId = asig.asignatura_id;
+        this.horariosService.actualizarEstadoAcademico(
+          asig.horario_id,
+          String(this.estudianteSeleccionado.estudiante_id),
+          'APROBADO'
+        ).subscribe({
+          next: (res) => {
+            this.calificandoAsigId = null;
+            this.notif.exito(res?.message || `"${asig.nombre_asignatura}" marcada como aprobada.`);
+            this.verExpediente(this.estudianteSeleccionado);
+          },
+          error: (err) => {
+            this.calificandoAsigId = null;
+            this.notif.error(err?.error?.error || 'No se pudo aprobar la asignatura.');
+          }
+        });
+      }
+    });
+  }
+
+  confirmarCambiarEstado(est: any): void {
+    const seraActivo = est.activo === false;
+    this.confirmacion.confirm({
+      header: seraActivo ? 'Reactivar estudiante' : 'Desactivar estudiante',
+      message: seraActivo
+        ? `¿Deseas reactivar la cuenta de ${est.nombre} ${est.apellido}? Podrá iniciar sesión y matricularse nuevamente.`
+        : `¿Deseas desactivar la cuenta de ${est.nombre} ${est.apellido}? Se conservará todo su historial de cobros, matrículas y notas, pero no podrá iniciar sesión ni matricularse.`,
+      icon: seraActivo ? 'pi pi-check-circle' : 'pi pi-ban',
+      acceptLabel: seraActivo ? 'Sí, reactivar' : 'Sí, desactivar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: seraActivo ? 'p-button-success' : 'p-button-warning',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.cambiandoEstadoId = String(est.estudiante_id);
+        this.estudiantesService.cambiarEstado(est.estudiante_id, seraActivo).subscribe({
+          next: (res) => {
+            this.cambiandoEstadoId = null;
+            this.notif.exito(res?.message || (seraActivo ? 'Cuenta reactivada.' : 'Cuenta desactivada.'));
+            const enLista = this.listaEstudiantes.find(x => String(x.estudiante_id) === String(est.estudiante_id));
+            if (enLista) enLista.activo = seraActivo;
+            if (this.estudianteSeleccionado && String(this.estudianteSeleccionado.estudiante_id) === String(est.estudiante_id)) {
+              this.estudianteSeleccionado.activo = seraActivo;
+            }
+          },
+          error: (err) => {
+            this.cambiandoEstadoId = null;
+            this.notif.error(err?.error?.error || 'No se pudo actualizar el estado de la cuenta.');
+          }
+        });
       }
     });
   }
@@ -334,7 +504,29 @@ export class EstudiantesComponent implements OnInit {
             this.cargarEstudiantes();
           },
           error: (err) => {
-            this.notif.error(err?.error?.error || 'No se pudo eliminar el estudiante.');
+            const msg = err?.error?.error || 'No se pudo eliminar el estudiante.';
+            if (err?.status === 409 && est.activo !== false) {
+              this.confirmacion.confirm({
+                header: 'Estudiante con historial registrado',
+                message: `${msg} ¿Deseas desactivar su cuenta ahora mismo?`,
+                icon: 'pi pi-ban',
+                acceptLabel: 'Desactivar cuenta',
+                rejectLabel: 'Cerrar',
+                acceptButtonStyleClass: 'p-button-warning',
+                rejectButtonStyleClass: 'p-button-text',
+                accept: () => {
+                  this.estudiantesService.cambiarEstado(est.estudiante_id, false).subscribe({
+                    next: (r) => {
+                      this.notif.exito(r?.message || 'Cuenta desactivada correctamente.');
+                      this.cargarEstudiantes();
+                    },
+                    error: (e2) => this.notif.error(e2?.error?.error || 'No se pudo desactivar la cuenta.')
+                  });
+                }
+              });
+              return;
+            }
+            this.notif.error(msg);
           }
         });
       }
@@ -428,6 +620,8 @@ export class EstudiantesComponent implements OnInit {
     this.estudianteEditandoId = null;
     this.estudianteSeleccionado = null;
     this.recetasDelEstudiante = [];
+    this.avanceMalla = null;
+    this.grupoSeleccionadoPorAsig = {};
     this.fotoSeleccionada = null;
     this.nuevoEstudiante = {
       codigo_estudiante: '',

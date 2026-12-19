@@ -11,20 +11,39 @@
         </div>
       </div>
     </ng-template>
+    <ng-template pTemplate="end">
+      <p-select
+        [options]="periodoFiltroOptions"
+        [(ngModel)]="filtroPeriodo"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="tw-w-56"
+        appendTo="body">
+      </p-select>
+    </ng-template>
   </p-toolbar>
 
   <app-spinner [visible]="loading" texto="Cargando tus recetas..."></app-spinner>
   <p-message *ngIf="error" severity="error" [text]="error" styleClass="tw-w-full tw-mb-4"></p-message>
 
-  <div class="empty-state" *ngIf="!loading && !error && recetas.length === 0">
+  <div class="empty-state" *ngIf="!loading && !error && recetasFiltradas.length === 0">
     <i class="pi pi-inbox"></i>
-    Aún no tienes recetas asignadas por tus docentes.
+    <ng-container *ngIf="recetas.length === 0; else sinEnPeriodo">
+      Aún no tienes recetas asignadas por tus docentes.
+    </ng-container>
+    <ng-template #sinEnPeriodo>
+      <p class="tw-mb-3">No tienes recetas asignadas en el periodo <strong>{{ filtroPeriodo }}</strong> (tienes {{ recetas.length }} en otros periodos).</p>
+      <p-button label="Ver todos los periodos" icon="pi pi-history" severity="secondary" [outlined]="true" (onClick)="verTodosLosPeriodos()"></p-button>
+    </ng-template>
   </div>
 
   <!-- Grid de tarjetas -->
-  <div class="recetas-grid" *ngIf="!loading && !error">
-    <p-card styleClass="receta-card" *ngFor="let receta of recetas">
-      <p-tag severity="info" [value]="receta.nombre_asignatura || 'Sin asignatura'" styleClass="tw-mb-2"></p-tag>
+  <div class="recetas-grid" *ngIf="!loading && !error && recetasFiltradas.length > 0">
+    <p-card styleClass="receta-card" *ngFor="let receta of recetasFiltradas">
+      <div class="tw-flex tw-flex-wrap tw-gap-2 tw-mb-2">
+        <p-tag severity="info" [value]="receta.nombre_asignatura || 'Sin asignatura'"></p-tag>
+        <p-tag severity="secondary" [value]="receta.periodo_academico || periodoActivo"></p-tag>
+      </div>
       <h3 class="receta-nombre">{{ receta.nombre }}</h3>
       <p class="receta-meta"><i class="pi pi-users"></i> {{ receta.porciones }} porciones · <i class="pi pi-clock"></i> {{ receta.tiempo_prep_min || '-' }} min</p>
       <p class="receta-version" *ngIf="receta.numero_version">Versión {{ receta.numero_version }} ({{ receta.estado_version }})</p>

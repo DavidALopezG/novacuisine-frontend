@@ -55,9 +55,16 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
       <small *ngIf="infoTitulacion" class="tw-text-gray-500">{{ infoTitulacion }}</small>
     </div>
 
-    <div class="tw-flex tw-flex-col tw-gap-1 md:tw-col-span-2">
+    <div class="tw-flex tw-flex-col tw-gap-1">
       <label class="tw-font-medium tw-text-sm">Nombre del plan</label>
       <input pInputText [(ngModel)]="nombre" maxlength="120" class="tw-w-full" />
+    </div>
+
+    <div class="tw-flex tw-flex-col tw-gap-1">
+      <label class="tw-font-medium tw-text-sm">Periodo académico</label>
+      <p-select [options]="periodosOptions" [(ngModel)]="periodoAcademico" optionLabel="label" optionValue="value"
+        placeholder="Selecciona periodo..." styleClass="tw-w-full" appendTo="body">
+      </p-select>
     </div>
 
     <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-3">
@@ -142,11 +149,23 @@ export class PlanPagosDialogComponent implements OnChanges {
   @Input() estudiantes: any[] = [];
   @Input() titulaciones: any[] = [];
   @Input() estudianteInicial: any = null;
+  @Input() periodosCatalogo: string[] = [];
+  @Input() periodoActivo = '2026-II';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() creado = new EventEmitter<void>();
 
   estudianteId: any = null;
   nombre = '';
+  periodoAcademico = '2026-II';
+
+  get periodosOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo.length ? this.periodosCatalogo : [this.periodoActivo]);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    return Array.from(set).sort().reverse().map(p => ({
+      label: p === this.periodoActivo ? `${p} (Actual)` : p,
+      value: p
+    }));
+  }
   incluyeMatricula = true;
   montoMatricula: number | null = null;
   fechaMatricula = '';
@@ -167,7 +186,8 @@ export class PlanPagosDialogComponent implements OnChanges {
   private reiniciar(): void {
     const hoy = new Date();
     this.estudianteId = this.estudianteInicial ?? null;
-    this.nombre = `Plan ${hoy.getFullYear()}`;
+    this.periodoAcademico = this.periodoActivo || '2026-II';
+    this.nombre = `Plan ${this.periodoAcademico}`;
     this.incluyeMatricula = true;
     this.montoMatricula = null;
     this.fechaMatricula = iso(hoy);
@@ -284,6 +304,7 @@ export class PlanPagosDialogComponent implements OnChanges {
     this.cobros.crearPlan({
       estudiante_id: this.estudianteId,
       nombre: this.nombre.trim(),
+      periodo_academico: this.periodoAcademico,
       cuotas: this.cuotas.map(c => ({ concepto: c.concepto.trim(), tipo: c.tipo, monto: c.monto, fecha_vencimiento: c.fecha_vencimiento }))
     }).subscribe({
       next: (res) => {

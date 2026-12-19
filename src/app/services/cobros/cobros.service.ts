@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../config/app.config.env';
 
@@ -11,9 +11,14 @@ export class CobrosService {
 
   constructor(private http: HttpClient) { }
 
+  private paramsPeriodo(periodo?: string): { params?: HttpParams } {
+    if (!periodo || !periodo.trim()) return {};
+    return { params: new HttpParams().set('periodo', periodo.trim()) };
+  }
+
   // NECESARIO: Definición correcta del método GET
-  obtenerObligaciones(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/obligaciones`);
+  obtenerObligaciones(periodo?: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/obligaciones`, this.paramsPeriodo(periodo));
   }
 
   
@@ -26,15 +31,18 @@ export class CobrosService {
   }
 
   // Importación masiva de obligaciones desde un archivo Excel
-  importarObligacionesExcel(archivo: File): Observable<any> {
+  importarObligacionesExcel(archivo: File, periodoAcademico?: string): Observable<any> {
     const formData = new FormData();
     formData.append('archivo', archivo);
+    if (periodoAcademico && periodoAcademico.trim()) {
+      formData.append('periodo_academico', periodoAcademico.trim());
+    }
     return this.http.post(`${this.apiUrl}/obligaciones/importar-excel`, formData);
   }
 
   // Estado de cuenta real del estudiante autenticado
-  obtenerMisObligaciones(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/mis-obligaciones`);
+  obtenerMisObligaciones(periodo?: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/mis-obligaciones`, this.paramsPeriodo(periodo));
   }
 
   // Estudiante sube el comprobante de su pago (transferencia/Deuna)
@@ -107,7 +115,7 @@ export class CobrosService {
     return this.http.post(`${this.apiUrl}/notificaciones/recordatorio-masivo`, { forzar });
   }
 
-  obtenerResumen(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/resumen`);
+  obtenerResumen(periodo?: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/resumen`, this.paramsPeriodo(periodo));
   }
 }

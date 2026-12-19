@@ -139,7 +139,7 @@
   <!-- ============================================================
        MODAL: Matricular estudiantes en este grupo
        ============================================================ -->
-  <p-dialog [(visible)]="mostrarModalMatricula" [modal]="true" [style]="{ width: '620px' }"
+  <p-dialog [(visible)]="mostrarModalMatricula" [modal]="true" [style]="{ width: '680px' }"
     [breakpoints]="{ '960px': '95vw' }" [header]="'Estudiantes — ' + horarioMatriculaNombre"
     (onHide)="cerrarModalMatricula()">
 
@@ -177,13 +177,29 @@
       </p-message>
 
       <div class="selector-matricula" *ngIf="!modalMatriculaLleno">
-        <p-select [options]="estudiantesDisponiblesOptions" [filter]="true" filterBy="label"
-          filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+        <p-select [options]="estudiantesDisponiblesOptions" [filter]="true" filterBy="label,nombreTitulacion"
+          filterPlaceholder="Buscar por nombre, código o CI..." [showClear]="true" emptyFilterMessage="Sin resultados"
           [(ngModel)]="estudianteAMatricular" optionLabel="label" optionValue="value"
-          placeholder="Selecciona un estudiante para matricular..." styleClass="tw-flex-1" appendTo="body">
+          placeholder="Selecciona un estudiante para matricular..." styleClass="select-estudiante-matricula" appendTo="body">
+          <ng-template pTemplate="selectedItem" let-opt>
+            <div class="est-selected-row" *ngIf="opt">
+              <span class="est-selected-label">{{ opt.label }}</span>
+              <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
+                Otra titulación
+              </span>
+            </div>
+          </ng-template>
+          <ng-template pTemplate="item" let-opt>
+            <div class="est-option-row">
+              <span class="est-option-label">{{ opt.label }}</span>
+              <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
+                Otra titulación
+              </span>
+            </div>
+          </ng-template>
         </p-select>
-        <button pButton type="button" icon="pi pi-plus" label="Matricular" class="p-button-outlined"
-          [disabled]="guardandoMatricula" (click)="matricularEstudianteSeleccionado()"></button>
+        <button pButton type="button" icon="pi pi-plus" label="Matricular" class="p-button-outlined btn-matricular"
+          [disabled]="guardandoMatricula || !estudianteAMatricular" (click)="matricularEstudianteSeleccionado()"></button>
       </div>
       <p class="hint-text"
         *ngIf="!modalMatriculaLleno && estudiantesDisponiblesOptions.length === 0 && estudiantes.length > 0">

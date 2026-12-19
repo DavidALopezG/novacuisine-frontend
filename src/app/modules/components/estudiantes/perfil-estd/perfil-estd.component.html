@@ -29,6 +29,12 @@
         <h3>{{ perfil.nombre }} {{ perfil.apellido }}</h3>
         <p class="titulacion">{{ perfil.nombre_titulacion || 'Sin titulación asignada' }}</p>
         <p class="codigo">{{ perfil.codigo_estudiante }}</p>
+        <div class="tw-mt-2" *ngIf="avanceMalla?.resumen?.nivel_actual_nombre">
+          <p-tag
+            [severity]="avanceMalla.resumen.carrera_completada ? 'success' : 'info'"
+            [value]="avanceMalla.resumen.nivel_actual_nombre">
+          </p-tag>
+        </div>
       </div>
 
       <p-divider></p-divider>
@@ -42,11 +48,99 @@
           <small>Fecha de Ingreso</small>
           <p>{{ perfil.fecha_ingreso ? (perfil.fecha_ingreso | date:'longDate') : 'No registrada' }}</p>
         </div>
+        <div class="info-item" *ngIf="avanceMalla?.resumen && avanceMalla.resumen.total_asignaturas > 0">
+          <small>Avance de Malla</small>
+          <p>{{ avanceMalla.resumen.asignaturas_aprobadas }} de {{ avanceMalla.resumen.total_asignaturas }} asignaturas aprobadas ({{ avanceMalla.resumen.porcentaje_malla }}%)</p>
+        </div>
       </div>
     </p-card>
 
-    <!-- Columna derecha: progreso -->
+    <!-- Columna derecha: malla curricular + recetas -->
     <div class="details-column">
+      <p-card styleClass="status-card" *ngIf="avanceMalla">
+        <ng-template pTemplate="header">
+          <div class="malla-card-header">
+            <div>
+              <h3 class="malla-card-title"><i class="pi pi-sitemap"></i> Mi Ruta Académica por Niveles</h3>
+              <small class="malla-card-subtitle">Materias aprobadas, en curso y próximos niveles de tu titulación.</small>
+            </div>
+            <p-tag severity="info" [value]="'Periodo ' + avanceMalla.periodo_activo"></p-tag>
+          </div>
+        </ng-template>
+
+        <ng-container *ngIf="avanceMalla.tiene_titulacion && avanceMalla.niveles?.length > 0; else sinMalla">
+          <div class="malla-kpis">
+            <div class="malla-kpi">
+              <strong class="kpi-aprobadas">{{ avanceMalla.resumen.asignaturas_aprobadas }}</strong>
+              <span>Aprobadas</span>
+            </div>
+            <div class="malla-kpi">
+              <strong class="kpi-cursando">{{ avanceMalla.resumen.asignaturas_cursando }}</strong>
+              <span>En curso</span>
+            </div>
+            <div class="malla-kpi">
+              <strong class="kpi-pendientes">{{ avanceMalla.resumen.asignaturas_pendientes }}</strong>
+              <span>Por cursar</span>
+            </div>
+          </div>
+
+          <p-progressbar [value]="avanceMalla.resumen.porcentaje_malla" [showValue]="false" styleClass="tw-mb-1"></p-progressbar>
+          <small class="tw-text-gray-500 tw-block tw-mb-4">
+            Avance total de la carrera: <strong>{{ avanceMalla.resumen.porcentaje_malla }}%</strong>
+            <ng-container *ngIf="avanceMalla.resumen.siguiente_nivel_nombre">
+              · Siguiente paso: <strong>{{ avanceMalla.resumen.siguiente_nivel_nombre }}</strong>
+            </ng-container>
+          </small>
+
+          <div class="niveles-grid">
+            <div class="nivel-bloque" *ngFor="let niv of avanceMalla.niveles"
+              [class.nivel-bloque--completado]="niv.estado_nivel === 'COMPLETADO'"
+              [class.nivel-bloque--activo]="niv.estado_nivel === 'EN_CURSO' || niv.estado_nivel === 'DISPONIBLE'"
+              [class.nivel-bloque--futuro]="niv.estado_nivel === 'FUTURO'">
+
+              <div class="nivel-bloque-header">
+                <div class="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
+                  <span class="nivel-num">Nivel {{ niv.nivel_orden }}</span>
+                  <strong class="nivel-nombre">{{ niv.nombre_nivel }}</strong>
+                </div>
+                <p-tag [severity]="estadoNivelSeverity(niv.estado_nivel)" [value]="estadoNivelLabel(niv.estado_nivel)"></p-tag>
+              </div>
+
+              <div class="nivel-progreso-mini">
+                <p-progressbar [value]="niv.porcentaje" [showValue]="false" styleClass="nivel-mini-bar"></p-progressbar>
+                <small>{{ niv.aprobadas }}/{{ niv.total_asignaturas }} aprobadas</small>
+              </div>
+
+              <div class="materias-perfil-list">
+                <div class="materia-perfil-item" *ngFor="let asig of niv.asignaturas">
+                  <i class="pi" [ngClass]="iconoAsignatura(asig.estado, !!asig.motivo_bloqueo)"></i>
+                  <div class="materia-perfil-body">
+                    <div class="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
+                      <strong>{{ asig.nombre_asignatura }}</strong>
+                      <p-tag *ngIf="asig.es_electiva" severity="secondary" value="Electiva"></p-tag>
+                    </div>
+                    <small *ngIf="asig.periodo_academico">
+                      Periodo {{ asig.periodo_academico }}<ng-container *ngIf="asig.nota_final !== null"> · Nota final: {{ asig.nota_final }}</ng-container>
+                    </small>
+                    <small *ngIf="!asig.periodo_academico && asig.motivo_bloqueo" class="materia-prereq">
+                      {{ asig.motivo_bloqueo }}
+                    </small>
+                  </div>
+                  <p-tag [severity]="estadoAsignaturaSeverity(asig.estado)" [value]="estadoAsignaturaLabel(asig.estado)"></p-tag>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #sinMalla>
+          <div class="empty-state empty-state--inline">
+            <i class="pi pi-sitemap"></i>
+            Tu titulación aún no tiene asignaturas registradas en la malla curricular.
+          </div>
+        </ng-template>
+      </p-card>
+
       <p-card header="Recetas por Asignatura">
         <div class="inscripciones-list" *ngIf="progresoPorAsignatura.length > 0">
           <div class="inscripcion-item" *ngFor="let a of progresoPorAsignatura">

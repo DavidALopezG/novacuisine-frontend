@@ -16,4 +16,15 @@ export class InsumosService {
   crearInsumo(insumo: { nombre_insumo: string; costo_unitario: number; unidad_medida: string }): Observable<any> {
     return this.http.post(this.apiUrl, insumo);
   }
+
+  actualizarInsumo(
+    id: number,
+    insumo: { nombre_insumo: string; costo_unitario: number; unidad_medida: string }
+  ): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${id}`, insumo);
+  }
+
+  eliminarInsumo(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`);
+  }
 }

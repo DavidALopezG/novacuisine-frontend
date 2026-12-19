@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../config/app.config.env';
 
@@ -9,9 +9,14 @@ export class RecetasService {
 
   constructor(private http: HttpClient) {}
 
+  private paramsPeriodo(periodo?: string): { params?: HttpParams } {
+    if (!periodo || !periodo.trim()) return {};
+    return { params: new HttpParams().set('periodo', periodo.trim()) };
+  }
+
   // Recetario maestro (Docente/Admin)
-  obtenerRecetas(): Observable<any[]> {
-    return this.http.get<any[]>(this.apiUrl);
+  obtenerRecetas(periodo?: string): Observable<any[]> {
+    return this.http.get<any[]>(this.apiUrl, this.paramsPeriodo(periodo));
   }
 
   obtenerRecetaPorId(id: number): Observable<any> {
@@ -40,13 +45,17 @@ export class RecetasService {
   }
 
   // Asignación a estudiantes
-  asignarReceta(id: number, estudianteId: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/${id}/asignar`, { estudiante_id: estudianteId });
+  asignarReceta(id: number, estudianteId: string, periodoAcademico?: string): Observable<any> {
+    const body: any = { estudiante_id: estudianteId };
+    if (periodoAcademico && periodoAcademico.trim()) {
+      body.periodo_academico = periodoAcademico.trim();
+    }
+    return this.http.post(`${this.apiUrl}/${id}/asignar`, body);
   }
 
   // Vista Estudiante
-  misRecetas(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/mis-recetas`);
+  misRecetas(periodo?: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/mis-recetas`, this.paramsPeriodo(periodo));
   }
 
   // Ficha técnica en PDF, generada 100% en el backend (mismo patrón que Reportes)

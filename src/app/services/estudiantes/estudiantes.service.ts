@@ -42,6 +42,10 @@ export class EstudiantesService {
     return this.http.delete(`${this.url}/${id}`);
   }
 
+  cambiarEstado(id: string | number, activo: boolean): Observable<any> {
+    return this.http.put(`${this.url}/${id}/estado`, { activo });
+  }
+
   // Foto tipo carnet (requisito de inscripción institucional)
   subirFoto(id: string | number, archivo: File): Observable<any> {
     const formData = new FormData();

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CobrosService } from '../../../../services/cobros/cobros.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 
@@ -14,6 +15,7 @@ import { MessageModule } from 'primeng/message';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TooltipModule } from 'primeng/tooltip';
+import { SelectModule } from 'primeng/select';
 
 @Component({
   selector: 'app-estado-cuenta-estudiante',
@@ -33,6 +35,7 @@ import { TooltipModule } from 'primeng/tooltip';
     DialogModule,
     InputNumberModule,
     TooltipModule,
+    SelectModule,
   ],
   templateUrl: './estado-cuenta-estudiante.component.html',
   styleUrl: './estado-cuenta-estudiante.component.css'
@@ -49,7 +52,27 @@ export class EstadoCuentaEstudianteComponent implements OnInit {
     estadoGeneral: 'Al día'
   };
 
+  historialCompleto: any[] = [];
   historialPagos: any[] = [];
+  periodoActivo = '2026-II';
+  periodosCatalogo: string[] = ['2026-I', '2026-II', '2027-I'];
+  filtroPeriodo = '';
+  saldoOtrosPeriodos = 0;
+
+  get periodoFiltroOptions(): { label: string; value: string }[] {
+    const set = new Set<string>(this.periodosCatalogo);
+    if (this.periodoActivo) set.add(this.periodoActivo);
+    for (const o of this.historialCompleto) {
+      if (o.periodo_academico) set.add(o.periodo_academico);
+    }
+    return [
+      ...Array.from(set).sort().reverse().map(p => ({
+        label: p === this.periodoActivo ? `Periodo ${p} (Actual)` : `Periodo ${p}`,
+        value: p
+      })),
+      { label: 'Todos los periodos', value: '' }
+    ];
+  }
 
   metodosDisponibles = [
     { banco: 'Banco Guayaquil', detalles: 'Cta. Ahorros #39060111' },
@@ -64,10 +87,30 @@ export class EstadoCuentaEstudianteComponent implements OnInit {
   montoDeclarado: number | null = null;
   subiendoComprobante = false;
 
-  constructor(private cobrosService: CobrosService, private notif: NotificacionService) {}
+  constructor(
+    private cobrosService: CobrosService,
+    private parametrosService: ParametrosService,
+    private notif: NotificacionService
+  ) {}
 
   ngOnInit(): void {
-    this.cargarEstadoCuenta();
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat: any) => {
+        if (cat?.periodos_academicos?.length) {
+          this.periodosCatalogo = cat.periodos_academicos;
+        }
+        const activo = cat?.config_general?.periodo_activo || cat?.config?.periodo_activo;
+        if (activo) {
+          this.periodoActivo = activo;
+        }
+        this.filtroPeriodo = this.periodoActivo;
+        this.cargarEstadoCuenta();
+      },
+      error: () => {
+        this.filtroPeriodo = this.periodoActivo;
+        this.cargarEstadoCuenta();
+      }
+    });
   }
 
   cargarEstadoCuenta(): void {
@@ -76,8 +119,8 @@ export class EstadoCuentaEstudianteComponent implements OnInit {
 
     this.cobrosService.obtenerMisObligaciones().subscribe({
       next: (obligaciones) => {
-        this.historialPagos = obligaciones;
-        this.calcularResumen(obligaciones);
+        this.historialCompleto = obligaciones || [];
+        this.aplicarFiltroPeriodo();
         this.loading = false;
       },
       error: (err) => {
@@ -86,6 +129,26 @@ export class EstadoCuentaEstudianteComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  aplicarFiltroPeriodo(): void {
+    if (!this.filtroPeriodo) {
+      this.historialPagos = this.historialCompleto;
+      this.saldoOtrosPeriodos = 0;
+    } else {
+      this.historialPagos = this.historialCompleto.filter(
+        o => (o.periodo_academico || this.periodoActivo) === this.filtroPeriodo
+      );
+      this.saldoOtrosPeriodos = this.historialCompleto
+        .filter(o => (o.periodo_academico || this.periodoActivo) !== this.filtroPeriodo && this.estadoReal(o) !== 'PAGADO')
+        .reduce((acc, o) => acc + Number(o.saldo_pendiente ?? 0), 0);
+    }
+    this.calcularResumen(this.historialPagos);
+  }
+
+  verTodosLosPeriodos(): void {
+    this.filtroPeriodo = '';
+    this.aplicarFiltroPeriodo();
   }
 
   private calcularResumen(obligaciones: any[]): void {
