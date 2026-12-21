@@ -41,100 +41,227 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule,
     InputTextModule, CheckboxModule, TableModule],
+  styles: [`
+    .plan-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-top: 4px;
+    }
+    .plan-section {
+      background: #fafafa;
+      border: 1px solid #e6e6e6;
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .plan-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .plan-section-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--nova-black, #1a1a1a);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+    .plan-section-title i {
+      color: var(--nova-gold, #b8860b);
+    }
+    .plan-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .plan-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+    .plan-grid-nombre {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+    .plan-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .plan-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .plan-chip-limite {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #9a5b00;
+      background: #fff3cd;
+      border: 1px solid #f5c26b;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .plan-generar-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 2px 0;
+    }
+    .plan-tabla-resumen {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #fafafa;
+      border: 1px solid #e6e6e6;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    ::ng-deep .plan-field .p-inputnumber,
+    ::ng-deep .plan-field .p-inputnumber-input,
+    ::ng-deep .plan-field .p-select {
+      width: 100%;
+    }
+    @media (max-width: 680px) {
+      .plan-grid-nombre,
+      .plan-grid-2,
+      .plan-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  `],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true"
-  [style]="{ width: '860px', maxWidth: '96vw' }" [draggable]="false" header="Nuevo plan de pagos" (onHide)="cerrar()">
+  [style]="{ width: '900px', maxWidth: '96vw' }" [draggable]="false" header="Nuevo plan de pagos" (onHide)="cerrar()">
 
-  <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 tw-mt-1">
-    <div class="tw-flex tw-flex-col tw-gap-1 md:tw-col-span-2">
-      <label class="tw-font-medium tw-text-sm">Estudiante</label>
-      <p-select [options]="estudianteOptions" [(ngModel)]="estudianteId" optionLabel="label" optionValue="value"
-        [filter]="true" filterBy="label" filterPlaceholder="Buscar por nombre, código o CI..." emptyFilterMessage="Sin resultados"
-        placeholder="Selecciona un estudiante..." styleClass="tw-w-full" appendTo="body" (onChange)="alCambiarEstudiante()">
-      </p-select>
-      <small *ngIf="infoTitulacion" class="tw-text-gray-500">{{ infoTitulacion }}</small>
-    </div>
-
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-font-medium tw-text-sm">Nombre del plan</label>
-      <input pInputText [(ngModel)]="nombre" maxlength="120" class="tw-w-full" />
-    </div>
-
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-font-medium tw-text-sm">Periodo académico</label>
-      <p-select [options]="periodosOptions" [(ngModel)]="periodoAcademico" optionLabel="label" optionValue="value"
-        placeholder="Selecciona periodo..." styleClass="tw-w-full" appendTo="body">
-      </p-select>
-    </div>
-
-    <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-3">
-      <div class="tw-flex tw-items-center tw-gap-2">
-        <p-checkbox [(ngModel)]="incluyeMatricula" [binary]="true" inputId="chkMat"></p-checkbox>
-        <label for="chkMat" class="tw-font-semibold tw-text-sm">Incluir matrícula</label>
+  <div class="plan-body">
+    <!-- Bloque 1: Datos generales -->
+    <div class="plan-section">
+      <div class="plan-field">
+        <label>Estudiante</label>
+        <p-select [options]="estudianteOptions" [(ngModel)]="estudianteId" optionLabel="label" optionValue="value"
+          [filter]="true" filterBy="label" filterPlaceholder="Buscar por nombre, código o CI..." emptyFilterMessage="Sin resultados"
+          placeholder="Selecciona un estudiante..." styleClass="tw-w-full" appendTo="body" (onChange)="alCambiarEstudiante()">
+        </p-select>
+        <small *ngIf="infoTitulacion" class="tw-text-gray-500">{{ infoTitulacion }}</small>
       </div>
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-3" *ngIf="incluyeMatricula">
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
-          <label class="tw-text-xs tw-text-gray-600">Valor ($)</label>
-          <p-inputNumber [(ngModel)]="montoMatricula" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
+
+      <div class="plan-grid-nombre">
+        <div class="plan-field">
+          <label>Nombre del plan</label>
+          <input pInputText [(ngModel)]="nombre" maxlength="120" placeholder="Ej. Plan 2026-II" class="tw-w-full" />
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
-          <label class="tw-text-xs tw-text-gray-600">Vence</label>
+
+        <div class="plan-field">
+          <label>Periodo académico</label>
+          <p-select [options]="periodosOptions" [(ngModel)]="periodoAcademico" optionLabel="label" optionValue="value"
+            placeholder="Selecciona periodo..." styleClass="tw-w-full" appendTo="body">
+          </p-select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bloque 2: Matrícula -->
+    <div class="plan-section">
+      <div class="plan-section-header">
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <p-checkbox [(ngModel)]="incluyeMatricula" [binary]="true" inputId="chkMat"></p-checkbox>
+          <label for="chkMat" class="plan-section-title tw-cursor-pointer">Incluir matrícula inicial</label>
+        </div>
+        <small class="tw-text-gray-500" *ngIf="!incluyeMatricula">Desmarcado: el plan solo generará mensualidades.</small>
+      </div>
+
+      <div class="plan-grid-2" *ngIf="incluyeMatricula">
+        <div class="plan-field">
+          <label>Valor de matrícula ($)</label>
+          <p-inputNumber [(ngModel)]="montoMatricula" mode="decimal" prefix="$ " placeholder="0.00"
+            [min]="0.01" [max]="10000" [minFractionDigits]="2" [maxFractionDigits]="2"
+            styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
+        </div>
+        <div class="plan-field">
+          <label>Fecha de vencimiento</label>
           <input type="date" pInputText [(ngModel)]="fechaMatricula" class="tw-w-full" />
         </div>
       </div>
     </div>
 
-    <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-3">
-      <div class="tw-flex tw-items-center tw-justify-between">
-        <span class="tw-font-semibold tw-text-sm">Mensualidades</span>
-        <span class="tw-text-xs tw-font-medium tw-text-amber-700 tw-bg-amber-50 tw-px-2 tw-py-0.5 tw-rounded">
-          Máx. {{ maxMesesPermitidos }} meses
-        </span>
+    <!-- Bloque 3: Mensualidades -->
+    <div class="plan-section">
+      <div class="plan-section-header">
+        <h4 class="plan-section-title"><i class="pi pi-calendar"></i> Mensualidades</h4>
+        <span class="plan-chip-limite">Máx. {{ maxMesesPermitidos }} meses</span>
       </div>
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-3">
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
-          <label class="tw-text-xs tw-text-gray-600">N.º meses (1-{{ maxMesesPermitidos }})</label>
-          <p-inputNumber [(ngModel)]="numMensualidades" [min]="1" [max]="maxMesesPermitidos" [useGrouping]="false" [maxFractionDigits]="0" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
+
+      <div class="plan-grid-3">
+        <div class="plan-field">
+          <label>N.º de cuotas (1 a {{ maxMesesPermitidos }})</label>
+          <p-inputNumber [(ngModel)]="numMensualidades" [min]="1" [max]="maxMesesPermitidos"
+            [useGrouping]="false" [maxFractionDigits]="0" placeholder="Ej. 6"
+            styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
-          <label class="tw-text-xs tw-text-gray-600">Valor ($)</label>
-          <p-inputNumber [(ngModel)]="montoMensualidad" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber>
+        <div class="plan-field">
+          <label>Valor mensual ($)</label>
+          <p-inputNumber [(ngModel)]="montoMensualidad" mode="decimal" prefix="$ " placeholder="0.00"
+            [min]="0.01" [max]="10000" [minFractionDigits]="2" [maxFractionDigits]="2"
+            styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-0">
-          <label class="tw-text-xs tw-text-gray-600">1.ª vence</label>
+        <div class="plan-field">
+          <label>1.ª fecha de vencimiento</label>
           <input type="date" pInputText [(ngModel)]="fechaPrimera" class="tw-w-full" />
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-mt-4">
-    <button pButton type="button" icon="pi pi-refresh" label="Generar cuotas" severity="secondary" (click)="generar()"></button>
-    <small class="tw-text-gray-500">Genera la tabla; después puedes editar cada valor, fecha o concepto, o quitar cuotas.</small>
-  </div>
-
-  <div *ngIf="cuotas.length > 0" class="tw-mt-3">
-    <p-table [value]="cuotas" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="260px">
-      <ng-template pTemplate="header">
-        <tr><th style="width:3rem">#</th><th>Concepto</th><th style="width:9rem">Valor ($)</th><th style="width:10rem">Vence</th><th style="width:3rem"></th></tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-c let-i="rowIndex">
-        <tr>
-          <td>{{ i + 1 }}</td>
-          <td><input pInputText [(ngModel)]="c.concepto" maxlength="120" class="tw-w-full" /></td>
-          <td><p-inputNumber [(ngModel)]="c.monto" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber></td>
-          <td><input type="date" pInputText [(ngModel)]="c.fecha_vencimiento" class="tw-w-full" /></td>
-          <td><button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger p-button-sm" (click)="quitar(i)"></button></td>
-        </tr>
-      </ng-template>
-    </p-table>
-    <div class="tw-flex tw-justify-between tw-mt-2 tw-text-sm">
-      <span class="tw-text-gray-600">{{ cuotas.length }} cuota(s)</span>
-      <strong>Total del plan: \${{ total | number:'1.2-2' }}</strong>
+    <!-- Acción: Generar tabla de cuotas -->
+    <div class="plan-generar-bar">
+      <button pButton type="button" icon="pi pi-refresh" label="Generar cuotas" severity="secondary" (click)="generar()"></button>
+      <small class="tw-text-gray-500">Genera el detalle de cuotas abajo; luego puedes ajustar cualquier concepto, valor o fecha.</small>
     </div>
-  </div>
 
-  <small *ngIf="errorPlan" class="tw-text-red-600 tw-block tw-mt-3">{{ errorPlan }}</small>
+    <!-- Tabla editable de cuotas generadas -->
+    <div *ngIf="cuotas.length > 0">
+      <p-table [value]="cuotas" styleClass="p-datatable-sm" [scrollable]="true" scrollHeight="260px">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width:3rem">#</th>
+            <th>Concepto</th>
+            <th style="width:10.5rem">Valor ($)</th>
+            <th style="width:11.5rem">Vence</th>
+            <th style="width:3rem"></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-c let-i="rowIndex">
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td><input pInputText [(ngModel)]="c.concepto" maxlength="120" class="tw-w-full" /></td>
+            <td><p-inputNumber [(ngModel)]="c.monto" mode="decimal" prefix="$ " [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber></td>
+            <td><input type="date" pInputText [(ngModel)]="c.fecha_vencimiento" class="tw-w-full" /></td>
+            <td><button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger p-button-sm" (click)="quitar(i)"></button></td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <div class="plan-tabla-resumen">
+        <span class="tw-text-gray-600">{{ cuotas.length }} cuota(s) generadas</span>
+        <strong>Total del plan: \${{ total | number:'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <small *ngIf="errorPlan" class="tw-text-red-600 tw-block">{{ errorPlan }}</small>
+  </div>
 
   <ng-template pTemplate="footer">
     <button pButton type="button" label="Cancelar" icon="pi pi-times" class="p-button-text" (click)="cerrar()"></button>

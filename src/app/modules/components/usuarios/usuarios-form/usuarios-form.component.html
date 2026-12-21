@@ -92,65 +92,75 @@
   <p-dialog
     [(visible)]="mostrarForm"
     [modal]="true"
-    [style]="{ width: '520px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '660px', maxWidth: '96vw' }"
     [header]="editando ? 'Editar Usuario' : 'Nuevo Usuario'"
     (onHide)="cerrarFormulario()">
 
-    <form [formGroup]="usuarioForm" (ngSubmit)="guardarUsuario()" class="form-grid">
+    <form [formGroup]="usuarioForm" (ngSubmit)="guardarUsuario()" class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-id-card"></i> Identidad y credenciales</h4>
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>ID Usuario (cédula) *</label>
+            <input type="text" pInputText formControlName="usuario_id" placeholder="Cédula" [readonly]="editando" class="tw-w-full">
+          </div>
 
-      <div class="form-field tw-col-span-2">
-        <label>ID Usuario (cédula)</label>
-        <input type="text" pInputText formControlName="usuario_id" placeholder="Cédula" [readonly]="editando" class="tw-w-full">
+          <div class="nova-modal-field">
+            <label>Nombre completo *</label>
+            <input type="text" pInputText formControlName="nombre_completo" placeholder="Nombre completo" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Correo electrónico *</label>
+            <input type="email" pInputText formControlName="email" placeholder="correo@ejemplo.com" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Contraseña{{ editando ? ' (opcional)' : ' *' }}</label>
+            <p-password formControlName="contrasena" [placeholder]="editando ? 'Dejar vacío para mantener' : 'Contraseña'"
+              [toggleMask]="true" [feedback]="false" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-password>
+          </div>
+        </div>
       </div>
 
-      <div class="form-field tw-col-span-2">
-        <label>Nombre completo</label>
-        <input type="text" pInputText formControlName="nombre_completo" placeholder="Nombre completo" class="tw-w-full">
-      </div>
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-shield"></i> Rol y estado de la cuenta</h4>
+        <div [ngClass]="(!editando && usuarioForm.value.rol_id == 3) ? 'nova-modal-grid-2' : 'nova-modal-field'">
+          <div class="nova-modal-field">
+            <label>Rol *</label>
+            <p-select
+              [options]="rolOptionsDisponibles"
+              formControlName="rol_id"
+              optionLabel="label"
+              optionValue="value"
+              [disabled]="editando && rolOriginalEdicion === 3"
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+            <small *ngIf="editando && rolOriginalEdicion === 3" class="nova-modal-hint">
+              El rol de un estudiante está vinculado a su expediente académico.
+            </small>
+          </div>
 
-      <div class="form-field tw-col-span-2">
-        <label>Email</label>
-        <input type="email" pInputText formControlName="email" placeholder="Email" class="tw-w-full">
-      </div>
+          <div class="nova-modal-field" *ngIf="!editando && usuarioForm.value.rol_id == 3">
+            <label>Titulación *</label>
+            <p-select
+              [options]="titulacionOptions"
+              formControlName="titulacion_id"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona una titulación..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
+        </div>
 
-      <div class="form-field tw-col-span-2">
-        <label>Contraseña{{ editando ? ' (dejar en blanco para no cambiarla)' : '' }}</label>
-        <p-password formControlName="contrasena" placeholder="Contraseña" [toggleMask]="true" [feedback]="false" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-password>
-      </div>
-
-      <div class="form-field tw-col-span-2">
-        <label>Rol</label>
-        <p-select
-          [options]="rolOptionsDisponibles"
-          formControlName="rol_id"
-          optionLabel="label"
-          optionValue="value"
-          [disabled]="editando && rolOriginalEdicion === 3"
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-        <small *ngIf="editando && rolOriginalEdicion === 3" class="tw-text-gray-500">
-          El rol de un estudiante está vinculado a su expediente académico.
-        </small>
-      </div>
-
-      <div class="form-field tw-col-span-2" *ngIf="!editando && usuarioForm.value.rol_id == 3">
-        <label>Titulación</label>
-        <p-select
-          [options]="titulacionOptions"
-          formControlName="titulacion_id"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Selecciona una titulación..."
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-      </div>
-
-      <div class="form-field tw-col-span-2 toggle-row">
-        <label>Usuario activo</label>
-        <p-toggleswitch formControlName="activo"></p-toggleswitch>
+        <div class="nova-modal-toggle-row">
+          <label>Usuario activo (puede iniciar sesión)</label>
+          <p-toggleswitch formControlName="activo"></p-toggleswitch>
+        </div>
       </div>
     </form>
 

@@ -388,93 +388,101 @@
   <p-dialog
     [(visible)]="mostrarModalNoticia"
     [modal]="true"
-    [style]="{ width: '44rem', maxWidth: '95vw' }"
+    [style]="{ width: '800px', maxWidth: '96vw' }"
     [header]="editandoNoticiaId ? 'Editar Noticia' : 'Nueva Noticia o Comunicado'"
     [draggable]="false"
   >
-    <div class="tw-space-y-4 tw-pt-2">
-      <div>
-        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Título *</label>
-        <input pInputText [(ngModel)]="formNoticia.titulo" class="tw-w-full" maxlength="180" placeholder="Ej. Nuevas inscripciones abiertas..." />
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-megaphone"></i> Información de la noticia</h4>
+        <div class="nova-modal-field">
+          <label>Título *</label>
+          <input pInputText [(ngModel)]="formNoticia.titulo" class="tw-w-full" maxlength="180" placeholder="Ej. Nuevas inscripciones abiertas..." />
+        </div>
+
+        <div class="nova-modal-grid-3">
+          <div class="nova-modal-field">
+            <label>Categoría</label>
+            <p-select
+              [(ngModel)]="formNoticia.categoria"
+              [options]="categoriasOptions"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="tw-w-full"
+              appendTo="body"
+            ></p-select>
+          </div>
+          <div class="nova-modal-field">
+            <label>Fecha publicación</label>
+            <input pInputText type="date" [(ngModel)]="formNoticia.fecha_publicacion" class="tw-w-full" />
+          </div>
+          <div class="nova-modal-field">
+            <label>Ocultar el (opcional)</label>
+            <input pInputText type="date" [(ngModel)]="formNoticia.fecha_expiracion" class="tw-w-full" />
+          </div>
+        </div>
       </div>
 
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-3">
-        <div>
-          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Categoría</label>
-          <p-select
-            [(ngModel)]="formNoticia.categoria"
-            [options]="categoriasOptions"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="tw-w-full"
-            appendTo="body"
-          ></p-select>
-        </div>
-        <div>
-          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Fecha publicación</label>
-          <input pInputText type="date" [(ngModel)]="formNoticia.fecha_publicacion" class="tw-w-full" />
-        </div>
-        <div>
-          <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Ocultar automáticamente (opcional)</label>
-          <input pInputText type="date" [(ngModel)]="formNoticia.fecha_expiracion" class="tw-w-full" />
-        </div>
-      </div>
-
-      <div>
-        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">
-          Resumen corto (se ve en la tarjeta) * <span class="tw-text-gray-400">({{ formNoticia.resumen.length }}/360)</span>
-        </label>
-        <textarea pTextarea rows="2" [(ngModel)]="formNoticia.resumen" maxlength="360" class="tw-w-full"></textarea>
-      </div>
-
-      <div>
-        <label class="tw-block tw-text-xs tw-font-semibold tw-text-gray-600 tw-mb-1">Contenido completo (se lee al abrir la noticia) *</label>
-        <textarea pTextarea rows="4" [(ngModel)]="formNoticia.contenido" class="tw-w-full"></textarea>
-      </div>
-
-      <!-- Imagen de la noticia -->
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-4 tw-items-center tw-bg-gray-50 tw-p-3 tw-rounded-xl tw-border tw-border-gray-200">
-        <div class="sm:tw-col-span-4">
-          <img
-            [src]="resolverImg(formNoticia.imagen_url)"
-            alt="Vista previa noticia"
-            class="tw-w-full tw-h-28 tw-object-cover tw-rounded-lg tw-border tw-border-gray-200"
-          />
-        </div>
-        <div class="sm:tw-col-span-8 tw-space-y-2">
-          <label class="tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-bg-gray-900 tw-text-white tw-text-xs tw-font-semibold tw-cursor-pointer hover:tw-bg-gray-800">
-            <i class="pi" [ngClass]="subiendoImagenNoticia ? 'pi-spin pi-spinner' : 'pi-upload'"></i>
-            <span>{{ subiendoImagenNoticia ? 'Subiendo imagen...' : 'Subir foto desde mi PC (máx. 5 MB)' }}</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="tw-hidden" (change)="onSubirImagen($event, 'noticia')" />
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-align-left"></i> Contenido</h4>
+        <div class="nova-modal-field">
+          <label>
+            Resumen corto (se ve en la tarjeta) * <span class="tw-text-gray-400 tw-font-normal">({{ formNoticia.resumen.length }}/360)</span>
           </label>
-          <div class="tw-flex tw-flex-wrap tw-gap-1">
-            <button
-              *ngFor="let p of imagenesPreset"
-              type="button"
-              class="tw-text-xs tw-px-2 tw-py-1 tw-rounded tw-border tw-border-gray-300 tw-bg-white hover:tw-bg-amber-50"
-              (click)="formNoticia.imagen_url = p.url"
-            >
-              {{ p.label }}
-            </button>
-          </div>
-          <input pInputText [(ngModel)]="formNoticia.imagen_url" class="tw-w-full tw-text-xs" placeholder="O pega una URL https://..." />
+          <textarea pTextarea rows="2" [(ngModel)]="formNoticia.resumen" maxlength="360" class="tw-w-full"></textarea>
+        </div>
+
+        <div class="nova-modal-field">
+          <label>Contenido completo (se lee al abrir la noticia) *</label>
+          <textarea pTextarea rows="4" [(ngModel)]="formNoticia.contenido" class="tw-w-full"></textarea>
         </div>
       </div>
 
-      <div class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 tw-pt-2">
-        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-5">
-          <div class="tw-flex tw-items-center tw-gap-2">
-            <p-toggleswitch [(ngModel)]="formNoticia.publicada"></p-toggleswitch>
-            <span class="tw-text-sm tw-text-gray-700">Publicada (visible)</span>
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-image"></i> Imagen y visibilidad</h4>
+        <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-4 tw-items-center tw-bg-white tw-p-3 tw-rounded-lg tw-border tw-border-gray-200">
+          <div class="sm:tw-col-span-4">
+            <img
+              [src]="resolverImg(formNoticia.imagen_url)"
+              alt="Vista previa noticia"
+              class="tw-w-full tw-h-28 tw-object-cover tw-rounded-lg tw-border tw-border-gray-200"
+            />
           </div>
-          <div class="tw-flex tw-items-center tw-gap-2">
-            <p-toggleswitch [(ngModel)]="formNoticia.destacada"></p-toggleswitch>
-            <span class="tw-text-sm tw-text-gray-700">Destacar en portada</span>
+          <div class="sm:tw-col-span-8 tw-space-y-2">
+            <label class="tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-bg-gray-900 tw-text-white tw-text-xs tw-font-semibold tw-cursor-pointer hover:tw-bg-gray-800">
+              <i class="pi" [ngClass]="subiendoImagenNoticia ? 'pi-spin pi-spinner' : 'pi-upload'"></i>
+              <span>{{ subiendoImagenNoticia ? 'Subiendo imagen...' : 'Subir foto desde mi PC (máx. 5 MB)' }}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" class="tw-hidden" (change)="onSubirImagen($event, 'noticia')" />
+            </label>
+            <div class="tw-flex tw-flex-wrap tw-gap-1">
+              <button
+                *ngFor="let p of imagenesPreset"
+                type="button"
+                class="tw-text-xs tw-px-2 tw-py-1 tw-rounded tw-border tw-border-gray-300 tw-bg-white hover:tw-bg-amber-50"
+                (click)="formNoticia.imagen_url = p.url"
+              >
+                {{ p.label }}
+              </button>
+            </div>
+            <input pInputText [(ngModel)]="formNoticia.imagen_url" class="tw-w-full tw-text-xs" placeholder="O pega una URL https://..." />
           </div>
         </div>
-        <div class="tw-flex tw-items-center tw-gap-2">
-          <label class="tw-text-xs tw-font-semibold tw-text-gray-600">Orden:</label>
-          <p-inputnumber [(ngModel)]="formNoticia.orden" [min]="1" [max]="99" [inputStyle]="{ width: '4.5rem' }"></p-inputnumber>
+
+        <div class="nova-modal-toggle-row">
+          <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-5">
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <p-toggleswitch [(ngModel)]="formNoticia.publicada"></p-toggleswitch>
+              <span class="tw-text-sm tw-text-gray-700">Publicada (visible)</span>
+            </div>
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <p-toggleswitch [(ngModel)]="formNoticia.destacada"></p-toggleswitch>
+              <span class="tw-text-sm tw-text-gray-700">Destacar en portada</span>
+            </div>
+          </div>
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <label class="tw-text-xs tw-font-semibold tw-text-gray-600">Orden:</label>
+            <p-inputnumber [(ngModel)]="formNoticia.orden" [min]="1" [max]="99" [inputStyle]="{ width: '4.5rem' }"></p-inputnumber>
+          </div>
         </div>
       </div>
     </div>

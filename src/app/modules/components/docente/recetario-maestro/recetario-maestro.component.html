@@ -133,195 +133,202 @@
   <p-dialog
     [(visible)]="mostrarModalReceta"
     [modal]="true"
-    [style]="{ width: '640px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '760px', maxWidth: '96vw' }"
     [header]="modoEdicion ? 'Editar Receta' : 'Nueva Receta'"
     (onHide)="cerrarModal()">
 
-    <div class="form-grid">
-      <div class="form-field tw-col-span-2">
-        <label>Nombre</label>
-        <input type="text" pInputText [(ngModel)]="formReceta.nombre" placeholder="Nombre de la receta" class="tw-w-full">
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-book"></i> Datos generales de la receta</h4>
+        <div class="nova-modal-field">
+          <label>Nombre de la receta *</label>
+          <input type="text" pInputText [(ngModel)]="formReceta.nombre" placeholder="Ej. Risotto de hongos silvestres" class="tw-w-full">
+        </div>
+
+        <div [ngClass]="modoEdicion ? 'nova-modal-grid-2' : 'nova-modal-grid-3'">
+          <div class="nova-modal-field">
+            <label>Porciones *</label>
+            <p-inputnumber [(ngModel)]="formReceta.porciones" [min]="1" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Tiempo de preparación (min)</label>
+            <p-inputnumber [(ngModel)]="formReceta.tiempo_prep_min" [min]="0" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
+          </div>
+
+          <div class="nova-modal-field" *ngIf="!modoEdicion">
+            <label>Precio venta sugerido ($)</label>
+            <p-inputnumber [(ngModel)]="formReceta.precio_venta_sugerido" prefix="$ " [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
+          </div>
+        </div>
+
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Asignatura</label>
+            <p-select
+              [options]="asignaturaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+              [(ngModel)]="formReceta.asignatura_id"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Periodo académico</label>
+            <p-select
+              [options]="periodoSelectorOptions"
+              [(ngModel)]="formReceta.periodo_academico"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
+        </div>
       </div>
 
-      <div class="form-field">
-        <label>Porciones</label>
-        <p-inputnumber [(ngModel)]="formReceta.porciones" [min]="1" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
-      </div>
+      <!-- Sección de ingredientes: solo al crear una receta nueva -->
+      <ng-container *ngIf="!modoEdicion">
+        <div class="nova-modal-section">
+          <div class="nova-modal-section-header">
+            <h4 class="nova-modal-section-title"><i class="pi pi-shopping-bag"></i> Ingredientes de la receta</h4>
+            <span class="contador-chip" *ngIf="ingredientesNuevaReceta.length > 0">{{ ingredientesNuevaReceta.length }} agregado(s)</span>
+          </div>
 
-      <div class="form-field">
-        <label>Tiempo de preparación (min)</label>
-        <p-inputnumber [(ngModel)]="formReceta.tiempo_prep_min" [min]="0" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
-      </div>
+          <ul class="lista-ingredientes" *ngIf="ingredientesNuevaReceta.length > 0">
+            <li *ngFor="let ing of ingredientesNuevaReceta; let i = index">
+              <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+              <div class="ingrediente-controles">
+                <ng-container *ngIf="!ing.es_al_gusto; else alGustoNueva">
+                  <p-inputnumber
+                    [(ngModel)]="ing.cantidad"
+                    [min]="0.01"
+                    [max]="100000"
+                    [step]="0.01"
+                    [minFractionDigits]="0"
+                    [maxFractionDigits]="2"
+                    styleClass="cantidad-inline-input">
+                  </p-inputnumber>
+                  <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
+                </ng-container>
+                <ng-template #alGustoNueva>
+                  <span class="al-gusto-badge">c/n (al gusto)</span>
+                </ng-template>
+                <button pButton type="button"
+                  [label]="ing.es_al_gusto ? 'Cant.' : 'c/n'"
+                  class="p-button-text p-button-sm"
+                  [pTooltip]="ing.es_al_gusto ? 'Cambiar a cantidad exacta' : 'Cambiar a cantidad al gusto (c/n)'"
+                  tooltipPosition="top"
+                  (click)="toggleAlGustoIngrediente(ing)"></button>
+                <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger"
+                  pTooltip="Quitar de la receta" tooltipPosition="top" (click)="quitarIngrediente('nueva', i)"></button>
+              </div>
+            </li>
+          </ul>
+          <p *ngIf="ingredientesNuevaReceta.length === 0" class="nova-modal-hint">Aún no has agregado ingredientes.</p>
 
-      <div class="form-field">
-        <label>Asignatura</label>
-        <p-select
-          [options]="asignaturaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
-          [(ngModel)]="formReceta.asignatura_id"
-          optionLabel="label"
-          optionValue="value"
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-      </div>
+          <div class="selector-ingrediente-grid">
+            <div class="nova-modal-field tw-flex-1">
+              <label>Insumo del catálogo</label>
+              <p-select
+                [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+                [(ngModel)]="selectorInsumoId"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Selecciona un insumo..."
+                styleClass="tw-w-full"
+                appendTo="body">
+              </p-select>
+            </div>
+            <div class="nova-modal-field cantidad-field">
+              <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
+              <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
+                placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+            </div>
+            <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('nueva')"></button>
+          </div>
+          <div class="checkbox-al-gusto tw-mb-0">
+            <p-checkbox [(ngModel)]="selectorAlGusto" [binary]="true" inputId="alGustoNueva"></p-checkbox>
+            <label for="alGustoNueva">Cantidad al gusto / c/n (ej. canela, aceite para freír)</label>
+          </div>
 
-      <div class="form-field">
-        <label>Periodo académico</label>
-        <p-select
-          [options]="periodoSelectorOptions"
-          [(ngModel)]="formReceta.periodo_academico"
-          optionLabel="label"
-          optionValue="value"
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-      </div>
+          <div class="insumos-acciones-extra">
+            <details class="nuevo-insumo-details">
+              <summary>¿El insumo no existe en el catálogo? Crear uno nuevo</summary>
+              <div class="nuevo-insumo-form tw-bg-white">
+                <div class="nova-modal-field">
+                  <label>Nombre del insumo</label>
+                  <input type="text" pInputText [(ngModel)]="nuevoInsumoNombre" placeholder="Ej. Harina de trigo" class="tw-w-full">
+                </div>
+                <div class="nova-modal-grid-2">
+                  <div class="nova-modal-field">
+                    <label>Unidad de medida</label>
+                    <p-select
+                      [options]="unidadesMedida"
+                      [(ngModel)]="nuevoInsumoUnidad"
+                      [editable]="true"
+                      placeholder="g, ml, unidad..."
+                      styleClass="tw-w-full"
+                      appendTo="body">
+                    </p-select>
+                  </div>
+                  <div class="nova-modal-field">
+                    <label>Costo unitario ($ por 1 {{ nuevoInsumoUnidad || 'unidad' }})</label>
+                    <p-inputnumber
+                      [(ngModel)]="nuevoInsumoCosto"
+                      prefix="$ "
+                      placeholder="0.00"
+                      [min]="0"
+                      [max]="100000"
+                      [step]="0.01"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="4"
+                      styleClass="tw-w-full"
+                      inputStyleClass="tw-w-full">
+                    </p-inputnumber>
+                  </div>
+                </div>
+                <small class="field-hint">
+                  Precio de 1 {{ nuevoInsumoUnidad || 'unidad' }} en el catálogo (se multiplica por la cantidad de la receta para calcular el costo). Déjalo en $0.00 si no deseas costearlo.
+                </small>
+                <div class="nuevo-insumo-actions">
+                  <button pButton type="button" label="Crear insumo en catálogo" icon="pi pi-plus-circle" class="p-button-outlined p-button-sm" (click)="crearInsumoRapido('nueva')"></button>
+                  <button pButton type="button" label="Editar / eliminar catálogo" icon="pi pi-cog" class="p-button-text p-button-sm" (click)="abrirModalCatalogoInsumos()"></button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
 
-      <div class="form-field tw-col-span-2" *ngIf="!modoEdicion">
-        <label>Precio de venta sugerido ($)</label>
-        <p-inputnumber [(ngModel)]="formReceta.precio_venta_sugerido" [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
-      </div>
+        <div class="nova-modal-section">
+          <div class="nova-modal-section-header">
+            <h4 class="nova-modal-section-title"><i class="pi pi-list-check"></i> Pasos de preparación</h4>
+            <span class="contador-chip" *ngIf="pasosNuevaReceta.length > 0">{{ pasosNuevaReceta.length }} paso(s)</span>
+          </div>
+
+          <ol class="lista-pasos" *ngIf="pasosNuevaReceta.length > 0">
+            <li *ngFor="let paso of pasosNuevaReceta; let i = index">
+              <span class="paso-texto">{{ paso }}</span>
+              <span class="paso-acciones">
+                <button pButton type="button" icon="pi pi-arrow-up" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === 0" pTooltip="Subir" (click)="moverPaso('nueva', i, -1)"></button>
+                <button pButton type="button" icon="pi pi-arrow-down" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === pasosNuevaReceta.length - 1" pTooltip="Bajar" (click)="moverPaso('nueva', i, 1)"></button>
+                <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger" (click)="quitarPaso('nueva', i)"></button>
+              </span>
+            </li>
+          </ol>
+          <p *ngIf="pasosNuevaReceta.length === 0" class="nova-modal-hint">Aún no has agregado pasos de preparación.</p>
+
+          <div class="selector-paso tw-mb-0">
+            <textarea pTextarea [(ngModel)]="nuevoPasoTextoNueva" rows="2" class="tw-w-full"
+              placeholder="Describe el siguiente paso (ej. Cernir la harina junto con la sal y el polvo de hornear)."></textarea>
+            <button pButton type="button" icon="pi pi-plus" label="Agregar paso" class="p-button-outlined" (click)="agregarPaso('nueva')"></button>
+          </div>
+        </div>
+      </ng-container>
     </div>
-
-    <!-- Sección de ingredientes: solo al crear una receta nueva -->
-    <ng-container *ngIf="!modoEdicion">
-      <p-divider></p-divider>
-
-      <h4 class="section-title">
-        <i class="pi pi-shopping-bag"></i> Ingredientes de la receta
-        <span class="contador-chip" *ngIf="ingredientesNuevaReceta.length > 0">{{ ingredientesNuevaReceta.length }} agregado(s)</span>
-      </h4>
-
-      <ul class="lista-ingredientes" *ngIf="ingredientesNuevaReceta.length > 0">
-        <li *ngFor="let ing of ingredientesNuevaReceta; let i = index">
-          <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
-          <div class="ingrediente-controles">
-            <ng-container *ngIf="!ing.es_al_gusto; else alGustoNueva">
-              <p-inputnumber
-                [(ngModel)]="ing.cantidad"
-                [min]="0.01"
-                [max]="100000"
-                [step]="0.01"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="2"
-                styleClass="cantidad-inline-input">
-              </p-inputnumber>
-              <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
-            </ng-container>
-            <ng-template #alGustoNueva>
-              <span class="al-gusto-badge">c/n (al gusto)</span>
-            </ng-template>
-            <button pButton type="button"
-              [label]="ing.es_al_gusto ? 'Cant.' : 'c/n'"
-              class="p-button-text p-button-sm"
-              [pTooltip]="ing.es_al_gusto ? 'Cambiar a cantidad exacta' : 'Cambiar a cantidad al gusto (c/n)'"
-              tooltipPosition="top"
-              (click)="toggleAlGustoIngrediente(ing)"></button>
-            <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger"
-              pTooltip="Quitar de la receta" tooltipPosition="top" (click)="quitarIngrediente('nueva', i)"></button>
-          </div>
-        </li>
-      </ul>
-      <p *ngIf="ingredientesNuevaReceta.length === 0" class="hint-text">Aún no has agregado ingredientes.</p>
-
-      <div class="selector-ingrediente-grid">
-        <div class="form-field tw-flex-1">
-          <label>Insumo del catálogo</label>
-          <p-select
-            [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
-            [(ngModel)]="selectorInsumoId"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Selecciona un insumo..."
-            styleClass="tw-w-full"
-            appendTo="body">
-          </p-select>
-        </div>
-        <div class="form-field cantidad-field">
-          <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
-          <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
-            placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
-        </div>
-        <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('nueva')"></button>
-      </div>
-      <div class="checkbox-al-gusto">
-        <p-checkbox [(ngModel)]="selectorAlGusto" [binary]="true" inputId="alGustoNueva"></p-checkbox>
-        <label for="alGustoNueva">Cantidad al gusto / c/n (ej. canela, aceite para freír)</label>
-      </div>
-
-      <div class="insumos-acciones-extra">
-        <details class="nuevo-insumo-details">
-          <summary>¿El insumo no existe en el catálogo? Crear uno nuevo</summary>
-          <div class="nuevo-insumo-form">
-            <div class="form-field">
-              <label>Nombre del insumo</label>
-              <input type="text" pInputText [(ngModel)]="nuevoInsumoNombre" placeholder="Ej. Harina de trigo" class="tw-w-full">
-            </div>
-            <div class="nuevo-insumo-row">
-              <div class="form-field">
-                <label>Unidad de medida</label>
-                <p-select
-                  [options]="unidadesMedida"
-                  [(ngModel)]="nuevoInsumoUnidad"
-                  [editable]="true"
-                  placeholder="g, ml, unidad..."
-                  styleClass="tw-w-full"
-                  appendTo="body">
-                </p-select>
-              </div>
-              <div class="form-field">
-                <label>Costo unitario ($ por 1 {{ nuevoInsumoUnidad || 'unidad' }})</label>
-                <p-inputnumber
-                  [(ngModel)]="nuevoInsumoCosto"
-                  prefix="$ "
-                  placeholder="0.00"
-                  [min]="0"
-                  [max]="100000"
-                  [step]="0.01"
-                  [minFractionDigits]="2"
-                  [maxFractionDigits]="4"
-                  styleClass="tw-w-full"
-                  inputStyleClass="tw-w-full">
-                </p-inputnumber>
-              </div>
-            </div>
-            <small class="field-hint">
-              Precio de 1 {{ nuevoInsumoUnidad || 'unidad' }} en el catálogo (se multiplica por la cantidad de la receta para calcular el costo). Déjalo en $0.00 si no deseas costearlo.
-            </small>
-            <div class="nuevo-insumo-actions">
-              <button pButton type="button" label="Crear insumo en catálogo" icon="pi pi-plus-circle" class="p-button-outlined p-button-sm" (click)="crearInsumoRapido('nueva')"></button>
-              <button pButton type="button" label="Editar / eliminar catálogo" icon="pi pi-cog" class="p-button-text p-button-sm" (click)="abrirModalCatalogoInsumos()"></button>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <p-divider></p-divider>
-
-      <h4 class="section-title">
-        <i class="pi pi-list-check"></i> Pasos de preparación
-        <span class="contador-chip" *ngIf="pasosNuevaReceta.length > 0">{{ pasosNuevaReceta.length }} paso(s)</span>
-      </h4>
-
-      <ol class="lista-pasos" *ngIf="pasosNuevaReceta.length > 0">
-        <li *ngFor="let paso of pasosNuevaReceta; let i = index">
-          <span class="paso-texto">{{ paso }}</span>
-          <span class="paso-acciones">
-            <button pButton type="button" icon="pi pi-arrow-up" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === 0" pTooltip="Subir" (click)="moverPaso('nueva', i, -1)"></button>
-            <button pButton type="button" icon="pi pi-arrow-down" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === pasosNuevaReceta.length - 1" pTooltip="Bajar" (click)="moverPaso('nueva', i, 1)"></button>
-            <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger" (click)="quitarPaso('nueva', i)"></button>
-          </span>
-        </li>
-      </ol>
-      <p *ngIf="pasosNuevaReceta.length === 0" class="hint-text">Aún no has agregado pasos de preparación.</p>
-
-      <div class="selector-paso">
-        <textarea pTextarea [(ngModel)]="nuevoPasoTextoNueva" rows="2" class="tw-w-full"
-          placeholder="Describe el siguiente paso (ej. Cernir la harina junto con la sal y el polvo de hornear)."></textarea>
-        <button pButton type="button" icon="pi pi-plus" label="Agregar paso" class="p-button-outlined" (click)="agregarPaso('nueva')"></button>
-      </div>
-    </ng-container>
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
@@ -336,148 +343,161 @@
   <p-dialog
     [(visible)]="mostrarModalIngredientes"
     [modal]="true"
-    [style]="{ width: '640px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '760px', maxWidth: '96vw' }"
     [header]="'Ingredientes — ' + recetaIngredientesNombre"
     (onHide)="cerrarModalIngredientes()">
 
-    <p class="hint-text">
-      Versión actual: {{ numeroVersionActual || 'N/A' }}. Guardar creará la versión
-      {{ numeroVersionActual ? (numeroVersionActual + ' → siguiente') : '1.0' }}, en estado BORRADOR hasta que la apruebes.
-    </p>
-
-    <div class="form-field tw-mb-3">
-      <label>Precio de venta sugerido ($)</label>
-      <p-inputnumber [(ngModel)]="precioVentaActual" [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
-    </div>
-
-    <ul class="lista-ingredientes" *ngIf="ingredientesVersion.length > 0">
-      <li *ngFor="let ing of ingredientesVersion; let i = index">
-        <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
-        <div class="ingrediente-controles">
-          <ng-container *ngIf="!ing.es_al_gusto; else alGustoVersion">
-            <p-inputnumber
-              [(ngModel)]="ing.cantidad"
-              [min]="0.01"
-              [max]="100000"
-              [step]="0.01"
-              [minFractionDigits]="0"
-              [maxFractionDigits]="2"
-              styleClass="cantidad-inline-input">
-            </p-inputnumber>
-            <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
-          </ng-container>
-          <ng-template #alGustoVersion>
-            <span class="al-gusto-badge">c/n (al gusto)</span>
-          </ng-template>
-          <button pButton type="button"
-            [label]="ing.es_al_gusto ? 'Cant.' : 'c/n'"
-            class="p-button-text p-button-sm"
-            [pTooltip]="ing.es_al_gusto ? 'Cambiar a cantidad exacta' : 'Cambiar a cantidad al gusto (c/n)'"
-            tooltipPosition="top"
-            (click)="toggleAlGustoIngrediente(ing)"></button>
-          <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger"
-            pTooltip="Quitar de la receta" tooltipPosition="top" (click)="quitarIngrediente('version', i)"></button>
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <div class="nova-modal-section-header">
+          <h4 class="nova-modal-section-title"><i class="pi pi-sliders-h"></i> Nueva versión de receta</h4>
+          <span class="nova-modal-chip">Versión actual: {{ numeroVersionActual || 'N/A' }}</span>
         </div>
-      </li>
-    </ul>
-    <p *ngIf="ingredientesVersion.length === 0" class="hint-text">Esta receta aún no tiene ingredientes registrados.</p>
-
-    <div class="selector-ingrediente-grid">
-      <div class="form-field tw-flex-1">
-        <label>Insumo del catálogo</label>
-        <p-select
-          [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
-          [(ngModel)]="selectorInsumoId"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Selecciona un insumo..."
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-      </div>
-      <div class="form-field cantidad-field">
-        <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
-        <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
-          placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
-      </div>
-      <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('version')"></button>
-    </div>
-    <div class="checkbox-al-gusto">
-      <p-checkbox [(ngModel)]="selectorAlGusto" [binary]="true" inputId="alGustoVersion"></p-checkbox>
-      <label for="alGustoVersion">Cantidad al gusto / c/n (ej. canela, aceite para freír)</label>
-    </div>
-
-    <div class="insumos-acciones-extra">
-      <details class="nuevo-insumo-details">
-        <summary>¿El insumo no existe en el catálogo? Crear uno nuevo</summary>
-        <div class="nuevo-insumo-form">
-          <div class="form-field">
-            <label>Nombre del insumo</label>
-            <input type="text" pInputText [(ngModel)]="nuevoInsumoNombre" placeholder="Ej. Harina de trigo" class="tw-w-full">
-          </div>
-          <div class="nuevo-insumo-row">
-            <div class="form-field">
-              <label>Unidad de medida</label>
-              <p-select
-                [options]="unidadesMedida"
-                [(ngModel)]="nuevoInsumoUnidad"
-                [editable]="true"
-                placeholder="g, ml, unidad..."
-                styleClass="tw-w-full"
-                appendTo="body">
-              </p-select>
-            </div>
-            <div class="form-field">
-              <label>Costo unitario ($ por 1 {{ nuevoInsumoUnidad || 'unidad' }})</label>
-              <p-inputnumber
-                [(ngModel)]="nuevoInsumoCosto"
-                prefix="$ "
-                placeholder="0.00"
-                [min]="0"
-                [max]="100000"
-                [step]="0.01"
-                [minFractionDigits]="2"
-                [maxFractionDigits]="4"
-                styleClass="tw-w-full"
-                inputStyleClass="tw-w-full">
-              </p-inputnumber>
-            </div>
-          </div>
-          <small class="field-hint">
-            Precio de 1 {{ nuevoInsumoUnidad || 'unidad' }} en el catálogo (se multiplica por la cantidad de la receta para calcular el costo). Déjalo en $0.00 si no deseas costearlo.
-          </small>
-          <div class="nuevo-insumo-actions">
-            <button pButton type="button" label="Crear insumo en catálogo" icon="pi pi-plus-circle" class="p-button-outlined p-button-sm" (click)="crearInsumoRapido('version')"></button>
-            <button pButton type="button" label="Editar / eliminar catálogo" icon="pi pi-cog" class="p-button-text p-button-sm" (click)="abrirModalCatalogoInsumos()"></button>
-          </div>
+        <p class="nova-modal-hint">
+          Guardar creará la versión <strong>{{ numeroVersionActual ? (numeroVersionActual + ' → siguiente') : '1.0' }}</strong> en estado BORRADOR hasta que la apruebes.
+        </p>
+        <div class="nova-modal-field">
+          <label>Precio de venta sugerido ($)</label>
+          <p-inputnumber [(ngModel)]="precioVentaActual" prefix="$ " [min]="0" [max]="100000" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputnumber>
         </div>
-      </details>
-    </div>
+      </div>
 
-    <p-divider></p-divider>
+      <div class="nova-modal-section">
+        <div class="nova-modal-section-header">
+          <h4 class="nova-modal-section-title"><i class="pi pi-shopping-bag"></i> Ingredientes</h4>
+          <span class="contador-chip" *ngIf="ingredientesVersion.length > 0">{{ ingredientesVersion.length }} ingrediente(s)</span>
+        </div>
 
-    <h4 class="section-title">
-      <i class="pi pi-list-check"></i> Pasos de preparación
-      <span class="contador-chip" *ngIf="pasosVersion.length > 0">{{ pasosVersion.length }} paso(s)</span>
-    </h4>
+        <ul class="lista-ingredientes" *ngIf="ingredientesVersion.length > 0">
+          <li *ngFor="let ing of ingredientesVersion; let i = index">
+            <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+            <div class="ingrediente-controles">
+              <ng-container *ngIf="!ing.es_al_gusto; else alGustoVersion">
+                <p-inputnumber
+                  [(ngModel)]="ing.cantidad"
+                  [min]="0.01"
+                  [max]="100000"
+                  [step]="0.01"
+                  [minFractionDigits]="0"
+                  [maxFractionDigits]="2"
+                  styleClass="cantidad-inline-input">
+                </p-inputnumber>
+                <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
+              </ng-container>
+              <ng-template #alGustoVersion>
+                <span class="al-gusto-badge">c/n (al gusto)</span>
+              </ng-template>
+              <button pButton type="button"
+                [label]="ing.es_al_gusto ? 'Cant.' : 'c/n'"
+                class="p-button-text p-button-sm"
+                [pTooltip]="ing.es_al_gusto ? 'Cambiar a cantidad exacta' : 'Cambiar a cantidad al gusto (c/n)'"
+                tooltipPosition="top"
+                (click)="toggleAlGustoIngrediente(ing)"></button>
+              <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger"
+                pTooltip="Quitar de la receta" tooltipPosition="top" (click)="quitarIngrediente('version', i)"></button>
+            </div>
+          </li>
+        </ul>
+        <p *ngIf="ingredientesVersion.length === 0" class="nova-modal-hint">Esta receta aún no tiene ingredientes registrados.</p>
 
-    <ol class="lista-pasos" *ngIf="pasosVersion.length > 0">
-      <li *ngFor="let paso of pasosVersion; let i = index">
-        <span class="paso-texto">{{ paso }}</span>
-        <span class="paso-acciones">
-          <button pButton type="button" icon="pi pi-arrow-up" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === 0" pTooltip="Subir" (click)="moverPaso('version', i, -1)"></button>
-          <button pButton type="button" icon="pi pi-arrow-down" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === pasosVersion.length - 1" pTooltip="Bajar" (click)="moverPaso('version', i, 1)"></button>
-          <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger" (click)="quitarPaso('version', i)"></button>
-        </span>
-      </li>
-    </ol>
-    <p *ngIf="pasosVersion.length === 0" class="hint-text">Esta receta aún no tiene pasos de preparación registrados.</p>
+        <div class="selector-ingrediente-grid">
+          <div class="nova-modal-field tw-flex-1">
+            <label>Insumo del catálogo</label>
+            <p-select
+              [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+              [(ngModel)]="selectorInsumoId"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona un insumo..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
+          <div class="nova-modal-field cantidad-field">
+            <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
+            <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
+              placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+          </div>
+          <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('version')"></button>
+        </div>
+        <div class="checkbox-al-gusto tw-mb-0">
+          <p-checkbox [(ngModel)]="selectorAlGusto" [binary]="true" inputId="alGustoVersion"></p-checkbox>
+          <label for="alGustoVersion">Cantidad al gusto / c/n (ej. canela, aceite para freír)</label>
+        </div>
 
-    <div class="selector-paso">
-      <textarea pTextarea [(ngModel)]="nuevoPasoTextoVersion" rows="2" class="tw-w-full"
-        placeholder="Describe el siguiente paso..."></textarea>
-      <button pButton type="button" icon="pi pi-plus" label="Agregar paso" class="p-button-outlined" (click)="agregarPaso('version')"></button>
+        <div class="insumos-acciones-extra">
+          <details class="nuevo-insumo-details">
+            <summary>¿El insumo no existe en el catálogo? Crear uno nuevo</summary>
+            <div class="nuevo-insumo-form tw-bg-white">
+              <div class="nova-modal-field">
+                <label>Nombre del insumo</label>
+                <input type="text" pInputText [(ngModel)]="nuevoInsumoNombre" placeholder="Ej. Harina de trigo" class="tw-w-full">
+              </div>
+              <div class="nova-modal-grid-2">
+                <div class="nova-modal-field">
+                  <label>Unidad de medida</label>
+                  <p-select
+                    [options]="unidadesMedida"
+                    [(ngModel)]="nuevoInsumoUnidad"
+                    [editable]="true"
+                    placeholder="g, ml, unidad..."
+                    styleClass="tw-w-full"
+                    appendTo="body">
+                  </p-select>
+                </div>
+                <div class="nova-modal-field">
+                  <label>Costo unitario ($ por 1 {{ nuevoInsumoUnidad || 'unidad' }})</label>
+                  <p-inputnumber
+                    [(ngModel)]="nuevoInsumoCosto"
+                    prefix="$ "
+                    placeholder="0.00"
+                    [min]="0"
+                    [max]="100000"
+                    [step]="0.01"
+                    [minFractionDigits]="2"
+                    [maxFractionDigits]="4"
+                    styleClass="tw-w-full"
+                    inputStyleClass="tw-w-full">
+                  </p-inputnumber>
+                </div>
+              </div>
+              <small class="field-hint">
+                Precio de 1 {{ nuevoInsumoUnidad || 'unidad' }} en el catálogo (se multiplica por la cantidad de la receta para calcular el costo). Déjalo en $0.00 si no deseas costearlo.
+              </small>
+              <div class="nuevo-insumo-actions">
+                <button pButton type="button" label="Crear insumo en catálogo" icon="pi pi-plus-circle" class="p-button-outlined p-button-sm" (click)="crearInsumoRapido('version')"></button>
+                <button pButton type="button" label="Editar / eliminar catálogo" icon="pi pi-cog" class="p-button-text p-button-sm" (click)="abrirModalCatalogoInsumos()"></button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="nova-modal-section">
+        <div class="nova-modal-section-header">
+          <h4 class="nova-modal-section-title"><i class="pi pi-list-check"></i> Pasos de preparación</h4>
+          <span class="contador-chip" *ngIf="pasosVersion.length > 0">{{ pasosVersion.length }} paso(s)</span>
+        </div>
+
+        <ol class="lista-pasos" *ngIf="pasosVersion.length > 0">
+          <li *ngFor="let paso of pasosVersion; let i = index">
+            <span class="paso-texto">{{ paso }}</span>
+            <span class="paso-acciones">
+              <button pButton type="button" icon="pi pi-arrow-up" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === 0" pTooltip="Subir" (click)="moverPaso('version', i, -1)"></button>
+              <button pButton type="button" icon="pi pi-arrow-down" class="p-button-text p-button-rounded p-button-sm" [disabled]="i === pasosVersion.length - 1" pTooltip="Bajar" (click)="moverPaso('version', i, 1)"></button>
+              <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm p-button-danger" (click)="quitarPaso('version', i)"></button>
+            </span>
+          </li>
+        </ol>
+        <p *ngIf="pasosVersion.length === 0" class="nova-modal-hint">Esta receta aún no tiene pasos de preparación registrados.</p>
+
+        <div class="selector-paso tw-mb-0">
+          <textarea pTextarea [(ngModel)]="nuevoPasoTextoVersion" rows="2" class="tw-w-full"
+            placeholder="Describe el siguiente paso..."></textarea>
+          <button pButton type="button" icon="pi pi-plus" label="Agregar paso" class="p-button-outlined" (click)="agregarPaso('version')"></button>
+        </div>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">
@@ -493,34 +513,38 @@
   <p-dialog
     [(visible)]="mostrarModalAsignar"
     [modal]="true"
-    [style]="{ width: '460px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '540px', maxWidth: '95vw' }"
     [header]="'Asignar \'' + recetaAsignarNombre + '\''"
     (onHide)="cerrarModalAsignar()">
 
-    <div class="form-field tw-mb-3">
-      <label>Estudiante</label>
-      <p-select
-        [options]="estudianteOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
-        [(ngModel)]="estudianteSeleccionadoId"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecciona un estudiante..."
-        styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
-    </div>
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <div class="nova-modal-field">
+          <label>Estudiante *</label>
+          <p-select
+            [options]="estudianteOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+            [(ngModel)]="estudianteSeleccionadoId"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecciona un estudiante..."
+            styleClass="tw-w-full"
+            appendTo="body">
+          </p-select>
+        </div>
 
-    <div class="form-field">
-      <label>Periodo académico de asignación</label>
-      <p-select
-        [options]="periodoSelectorOptions"
-        [(ngModel)]="periodoAsignacion"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
+        <div class="nova-modal-field">
+          <label>Periodo académico de asignación</label>
+          <p-select
+            [options]="periodoSelectorOptions"
+            [(ngModel)]="periodoAsignacion"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="tw-w-full"
+            appendTo="body">
+          </p-select>
+        </div>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">
@@ -536,8 +560,8 @@
   <p-dialog
     [(visible)]="mostrarModalCatalogoInsumos"
     [modal]="true"
-    [style]="{ width: '760px' }"
-    [breakpoints]="{ '960px': '94vw' }"
+    [draggable]="false"
+    [style]="{ width: '800px', maxWidth: '96vw' }"
     header="Catálogo de Insumos"
     (onHide)="cerrarModalCatalogoInsumos()">
 

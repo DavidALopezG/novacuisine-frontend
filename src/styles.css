@@ -315,6 +315,177 @@
   }
 
   /* ========================================================================
+     SISTEMA UNIFICADO DE MODALES (Nova Cuisine)
+     Mismo lenguaje visual limpio y espacioso en todos los <p-dialog>
+     ======================================================================== */
+  .p-dialog .p-dialog-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #efefef;
+  }
+
+  .p-dialog .p-dialog-title {
+    font-weight: 700;
+    color: var(--nova-black);
+  }
+
+  .p-dialog .p-dialog-content {
+    padding: 18px 22px;
+  }
+
+  .p-dialog .p-dialog-footer {
+    padding: 14px 22px 18px;
+    border-top: 1px solid #efefef;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .nova-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .nova-modal-section {
+    background: #fafafa;
+    border: 1px solid #e6e6e6;
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .nova-modal-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nova-modal-section-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--nova-black);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .nova-modal-section-title i {
+    color: var(--nova-gold);
+  }
+
+  .nova-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .nova-modal-field > label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #4b5563;
+  }
+
+  .nova-modal-field .p-inputnumber,
+  .nova-modal-field .p-inputnumber-input,
+  .nova-modal-field .p-select,
+  .nova-modal-field .p-password,
+  .nova-modal-field .p-password-input,
+  .nova-modal-field .p-inputtext {
+    width: 100%;
+  }
+
+  .nova-modal-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nova-modal-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nova-modal-grid-2-1 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+  }
+
+  .nova-modal-span-2 {
+    grid-column: span 2 / span 2;
+  }
+
+  .nova-modal-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-radius: 8px;
+  }
+
+  .nova-modal-toggle-row label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #374151;
+    margin: 0;
+  }
+
+  .nova-modal-hint {
+    font-size: 0.78rem;
+    color: #6b7280;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .nova-modal-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #fafafa;
+    border: 1px solid #e6e6e6;
+    border-radius: 8px;
+    font-size: 0.86rem;
+  }
+
+  .nova-modal-chip {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #9a5b00;
+    background: #fff3cd;
+    border: 1px solid #f5c26b;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+
+  @media (max-width: 680px) {
+    .nova-modal-grid-2,
+    .nova-modal-grid-3,
+    .nova-modal-grid-2-1 {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .nova-modal-span-2 {
+      grid-column: span 1 / span 1;
+    }
+  }
+
+  /* ========================================================================
      SISTEMA RESPONSIVE GLOBAL (Móviles y Tablets)
      ======================================================================== */
   .p-datatable-table-container {

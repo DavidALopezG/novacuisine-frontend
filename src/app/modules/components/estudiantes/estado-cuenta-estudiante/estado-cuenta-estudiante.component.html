@@ -230,22 +230,24 @@
 
 <!-- Modal: subir comprobante de pago -->
 <p-dialog header="Subir comprobante de pago" [(visible)]="mostrarModalComprobante" [modal]="true"
-  [style]="{ width: '420px' }" [draggable]="false" (onHide)="cerrarModalComprobante()">
-  <div class="tw-flex tw-flex-col tw-gap-4" *ngIf="obligacionSeleccionada">
-    <p class="action-hint">
-      Obligación #{{ obligacionSeleccionada.obligacion_id }} —
-      saldo pendiente {{ obligacionSeleccionada.saldo_pendiente | currency }}
-    </p>
+  [style]="{ width: '500px', maxWidth: '95vw' }" [draggable]="false" (onHide)="cerrarModalComprobante()">
+  <div class="nova-modal-body" *ngIf="obligacionSeleccionada">
+    <div class="nova-modal-section">
+      <div class="nova-modal-summary tw-bg-white">
+        <span>Obligación <strong>#{{ obligacionSeleccionada.obligacion_id }}</strong></span>
+        <span>Saldo pendiente: <strong class="tw-text-red-600">{{ obligacionSeleccionada.saldo_pendiente | currency }}</strong></span>
+      </div>
 
-    <div class="form-field">
-      <label>Monto que pagaste</label>
-      <p-inputNumber [(ngModel)]="montoDeclarado" mode="currency" currency="USD" locale="en-US" [min]="0.01"
-        styleClass="tw-w-full"></p-inputNumber>
-    </div>
+      <div class="nova-modal-field">
+        <label>Monto que pagaste ($)</label>
+        <p-inputNumber [(ngModel)]="montoDeclarado" mode="currency" currency="USD" locale="en-US" [min]="0.01"
+          styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
+      </div>
 
-    <div class="form-field">
-      <label>Archivo del comprobante (imagen o PDF)</label>
-      <input type="file" accept="image/*,.pdf" (change)="onArchivoSeleccionado($event)" />
+      <div class="nova-modal-field">
+        <label>Archivo del comprobante (imagen o PDF)</label>
+        <input type="file" accept="image/*,.pdf" (change)="onArchivoSeleccionado($event)" class="tw-text-sm" />
+      </div>
     </div>
 
     <p-message severity="info" text="Tu comprobante quedará en revisión hasta que un administrador lo apruebe."

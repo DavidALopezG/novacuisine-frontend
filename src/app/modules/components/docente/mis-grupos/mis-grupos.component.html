@@ -75,63 +75,71 @@
   <p-dialog
     [(visible)]="mostrarModal"
     [modal]="true"
-    [style]="{ width: '480px' }" [breakpoints]="{ '960px': '92vw' }"
+    [draggable]="false"
+    [style]="{ width: '640px', maxWidth: '96vw' }"
     [header]="editandoId ? 'Configurar grupo' : 'Crear nuevo grupo'" (onHide)="cerrarModal()">
 
-    <div class="form-field">
-      <label>Asignatura</label>
-      <p-select [options]="asignaturaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..."
-        [showClear]="true" emptyFilterMessage="Sin resultados" [(ngModel)]="formGrupo.asignatura_id" optionLabel="label"
-        optionValue="value" placeholder="Selecciona una asignatura..." styleClass="tw-w-full" appendTo="body">
-      </p-select>
-    </div>
-
-      <div class="form-field">
-        <label>Días de clase del grupo (puedes marcar uno o varios)</label>
-        <div class="tw-flex tw-flex-wrap tw-gap-2 tw-mt-1">
-          <button *ngFor="let d of diasSemana" pButton type="button" [label]="d" class="p-button-sm"
-            [ngClass]="diasSeleccionados.includes(d) ? 'p-button-primary' : 'p-button-outlined p-button-secondary'"
-            (click)="toggleDiaSeleccionado(d)">
-          </button>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-field">
-          <label>Modalidad</label>
-          <p-select [options]="modalidadOptions" [(ngModel)]="formGrupo.modalidad" optionLabel="label"
-            optionValue="value" styleClass="tw-w-full" appendTo="body">
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-book"></i> Asignatura y periodo</h4>
+        <div class="nova-modal-field">
+          <label>Asignatura *</label>
+          <p-select [options]="asignaturaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..."
+            [showClear]="true" emptyFilterMessage="Sin resultados" [(ngModel)]="formGrupo.asignatura_id" optionLabel="label"
+            optionValue="value" placeholder="Selecciona una asignatura..." styleClass="tw-w-full" appendTo="body">
           </p-select>
         </div>
-        <div class="form-field">
-          <label>Periodo Académico</label>
-          <input type="text" pInputText [(ngModel)]="formGrupo.periodo_academico" placeholder="Ej: 2026-II"
-            class="tw-w-full">
+
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Modalidad</label>
+            <p-select [options]="modalidadOptions" [(ngModel)]="formGrupo.modalidad" optionLabel="label"
+              optionValue="value" styleClass="tw-w-full" appendTo="body">
+            </p-select>
+          </div>
+          <div class="nova-modal-field">
+            <label>Periodo académico</label>
+            <input type="text" pInputText [(ngModel)]="formGrupo.periodo_academico" placeholder="Ej: 2026-II"
+              class="tw-w-full">
+          </div>
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-field">
-          <label>Hora inicio</label>
-          <input type="time" pInputText [(ngModel)]="formGrupo.hora_inicio" class="tw-w-full">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-clock"></i> Días, horario y aula</h4>
+        <div class="nova-modal-field">
+          <label>Días de clase del grupo (puedes marcar uno o varios)</label>
+          <div class="tw-flex tw-flex-wrap tw-gap-2 tw-mt-1">
+            <button *ngFor="let d of diasSemana" pButton type="button" [label]="d" class="p-button-sm"
+              [ngClass]="diasSeleccionados.includes(d) ? 'p-button-primary' : 'p-button-outlined p-button-secondary'"
+              (click)="toggleDiaSeleccionado(d)">
+            </button>
+          </div>
         </div>
-        <div class="form-field">
-          <label>Hora fin</label>
-          <input type="time" pInputText [(ngModel)]="formGrupo.hora_fin" class="tw-w-full">
+
+        <div class="nova-modal-grid-3">
+          <div class="nova-modal-field">
+            <label>Hora inicio</label>
+            <input type="time" pInputText [(ngModel)]="formGrupo.hora_inicio" class="tw-w-full">
+          </div>
+          <div class="nova-modal-field">
+            <label>Hora fin</label>
+            <input type="time" pInputText [(ngModel)]="formGrupo.hora_fin" class="tw-w-full">
+          </div>
+          <div class="nova-modal-field">
+            <label>Aula / Cocina</label>
+            <input type="text" pInputText [(ngModel)]="formGrupo.aula" placeholder="Ej. Cocina Principal"
+              class="tw-w-full">
+          </div>
         </div>
       </div>
+    </div>
 
-      <div class="form-field">
-        <label>Aula / Cocina (opcional)</label>
-        <input type="text" pInputText [(ngModel)]="formGrupo.aula" placeholder="Ej. Cocina Principal, Taller de Fríos"
-          class="tw-w-full">
-      </div>
-
-      <ng-template pTemplate="footer">
-        <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
-        <button pButton type="button" [label]="editandoId ? 'Guardar cambios' : 'Crear grupo'" icon="pi pi-check"
-          (click)="guardarGrupo()"></button>
-      </ng-template>
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
+      <button pButton type="button" [label]="editandoId ? 'Guardar cambios' : 'Crear grupo'" icon="pi pi-check"
+        (click)="guardarGrupo()"></button>
+    </ng-template>
   </p-dialog>
 
   <p-confirmDialog [style]="{ width: '420px' }" [closable]="false"></p-confirmDialog>
@@ -139,73 +147,83 @@
   <!-- ============================================================
        MODAL: Matricular estudiantes en este grupo
        ============================================================ -->
-  <p-dialog [(visible)]="mostrarModalMatricula" [modal]="true" [style]="{ width: '680px' }"
-    [breakpoints]="{ '960px': '95vw' }" [header]="'Estudiantes — ' + horarioMatriculaNombre"
+  <p-dialog [(visible)]="mostrarModalMatricula" [modal]="true" [draggable]="false"
+    [style]="{ width: '700px', maxWidth: '96vw' }" [header]="'Estudiantes — ' + horarioMatriculaNombre"
     (onHide)="cerrarModalMatricula()">
 
     <app-spinner [visible]="cargandoMatricula" texto="Cargando matrícula..."></app-spinner>
 
-    <ng-container *ngIf="!cargandoMatricula">
+    <div class="nova-modal-body" *ngIf="!cargandoMatricula">
       <p-message *ngIf="horarioMatriculaDiasGrupo && horarioMatriculaDiasGrupo.includes(',')" severity="info"
         [text]="'Grupo multidía sincronizado (' + horarioMatriculaDiasGrupo + '). Al matricular, retirar o calificar aquí se actualiza automáticamente en todos los días del grupo.'"
-        styleClass="tw-w-full tw-mb-3">
+        styleClass="tw-w-full">
       </p-message>
 
-      <ul class="lista-matriculados" *ngIf="estudiantesMatriculados.length > 0">
-        <li *ngFor="let e of estudiantesMatriculados" class="tw-flex tw-items-center tw-justify-between tw-gap-2">
-          <div class="tw-flex tw-flex-col">
-            <span>{{ e.apellido }}, {{ e.nombre }} <small>({{ e.codigo_estudiante }})</small></span>
-          </div>
-          <div class="tw-flex tw-items-center tw-gap-2">
-            <p-select [options]="estadoAcademicoOptions" [ngModel]="e.estado_academico || 'CURSANDO'"
-              (ngModelChange)="cambiarEstadoAcademico(e, $event)" optionLabel="label" optionValue="value"
-              styleClass="tw-w-36 p-inputtext-sm" appendTo="body">
-            </p-select>
-            <button pButton type="button" icon="pi pi-times"
-              class="p-button-text p-button-rounded p-button-sm p-button-danger" pTooltip="Retirar del grupo"
-              (click)="retirarEstudianteDelGrupo(e)"></button>
-          </div>
-        </li>
-      </ul>
-      <p class="hint-text" *ngIf="estudiantesMatriculados.length === 0">
-        Aún no hay estudiantes matriculados en este grupo.
-      </p>
+      <div class="nova-modal-section">
+        <div class="nova-modal-section-header">
+          <h4 class="nova-modal-section-title"><i class="pi pi-users"></i> Estudiantes matriculados</h4>
+          <span class="nova-modal-chip">{{ estudiantesMatriculados.length }}/{{ horarioMatriculaCupoMaximo }} cupos</span>
+        </div>
+
+        <ul class="lista-matriculados" *ngIf="estudiantesMatriculados.length > 0">
+          <li *ngFor="let e of estudiantesMatriculados" class="tw-flex tw-items-center tw-justify-between tw-gap-2">
+            <div class="tw-flex tw-flex-col">
+              <span>{{ e.apellido }}, {{ e.nombre }} <small>({{ e.codigo_estudiante }})</small></span>
+            </div>
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <p-select [options]="estadoAcademicoOptions" [ngModel]="e.estado_academico || 'CURSANDO'"
+                (ngModelChange)="cambiarEstadoAcademico(e, $event)" optionLabel="label" optionValue="value"
+                styleClass="tw-w-36 p-inputtext-sm" appendTo="body">
+              </p-select>
+              <button pButton type="button" icon="pi pi-times"
+                class="p-button-text p-button-rounded p-button-sm p-button-danger" pTooltip="Retirar del grupo"
+                (click)="retirarEstudianteDelGrupo(e)"></button>
+            </div>
+          </li>
+        </ul>
+        <p class="nova-modal-hint" *ngIf="estudiantesMatriculados.length === 0">
+          Aún no hay estudiantes matriculados en este grupo.
+        </p>
+      </div>
 
       <p-message *ngIf="modalMatriculaLleno" severity="warn"
         [text]="'Cupo máximo alcanzado (' + horarioMatriculaCupoMaximo + ' estudiantes). Retira a alguien para poder matricular a otro.'"
-        styleClass="tw-w-full tw-mb-3">
+        styleClass="tw-w-full">
       </p-message>
 
-      <div class="selector-matricula" *ngIf="!modalMatriculaLleno">
-        <p-select [options]="estudiantesDisponiblesOptions" [filter]="true" filterBy="label,nombreTitulacion"
-          filterPlaceholder="Buscar por nombre, código o CI..." [showClear]="true" emptyFilterMessage="Sin resultados"
-          [(ngModel)]="estudianteAMatricular" optionLabel="label" optionValue="value"
-          placeholder="Selecciona un estudiante para matricular..." styleClass="select-estudiante-matricula" appendTo="body">
-          <ng-template pTemplate="selectedItem" let-opt>
-            <div class="est-selected-row" *ngIf="opt">
-              <span class="est-selected-label">{{ opt.label }}</span>
-              <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
-                Otra titulación
-              </span>
-            </div>
-          </ng-template>
-          <ng-template pTemplate="item" let-opt>
-            <div class="est-option-row">
-              <span class="est-option-label">{{ opt.label }}</span>
-              <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
-                Otra titulación
-              </span>
-            </div>
-          </ng-template>
-        </p-select>
-        <button pButton type="button" icon="pi pi-plus" label="Matricular" class="p-button-outlined btn-matricular"
-          [disabled]="guardandoMatricula || !estudianteAMatricular" (click)="matricularEstudianteSeleccionado()"></button>
+      <div class="nova-modal-section" *ngIf="!modalMatriculaLleno">
+        <h4 class="nova-modal-section-title"><i class="pi pi-user-plus"></i> Agregar estudiante al grupo</h4>
+        <div class="selector-matricula">
+          <p-select [options]="estudiantesDisponiblesOptions" [filter]="true" filterBy="label,nombreTitulacion"
+            filterPlaceholder="Buscar por nombre, código o CI..." [showClear]="true" emptyFilterMessage="Sin resultados"
+            [(ngModel)]="estudianteAMatricular" optionLabel="label" optionValue="value"
+            placeholder="Selecciona un estudiante para matricular..." styleClass="select-estudiante-matricula" appendTo="body">
+            <ng-template pTemplate="selectedItem" let-opt>
+              <div class="est-selected-row" *ngIf="opt">
+                <span class="est-selected-label">{{ opt.label }}</span>
+                <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
+                  Otra titulación
+                </span>
+              </div>
+            </ng-template>
+            <ng-template pTemplate="item" let-opt>
+              <div class="est-option-row">
+                <span class="est-option-label">{{ opt.label }}</span>
+                <span *ngIf="opt.otraTitulacion" class="pill-otra-titulacion" [pTooltip]="opt.nombreTitulacion" tooltipPosition="top">
+                  Otra titulación
+                </span>
+              </div>
+            </ng-template>
+          </p-select>
+          <button pButton type="button" icon="pi pi-plus" label="Matricular" class="p-button-outlined btn-matricular"
+            [disabled]="guardandoMatricula || !estudianteAMatricular" (click)="matricularEstudianteSeleccionado()"></button>
+        </div>
+        <p class="nova-modal-hint"
+          *ngIf="estudiantesDisponiblesOptions.length === 0 && estudiantes.length > 0">
+          No hay más estudiantes disponibles para matricular en este grupo.
+        </p>
       </div>
-      <p class="hint-text"
-        *ngIf="!modalMatriculaLleno && estudiantesDisponiblesOptions.length === 0 && estudiantes.length > 0">
-        No hay más estudiantes disponibles para matricular en este grupo.
-      </p>
-    </ng-container>
+    </div>
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cerrar" class="p-button-text" (click)="cerrarModalMatricula()"></button>

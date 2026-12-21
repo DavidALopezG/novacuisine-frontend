@@ -330,46 +330,52 @@
   [(visible)]="mostrarModal"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: '460px', maxWidth: '95vw' }"
+  [style]="{ width: '560px', maxWidth: '95vw' }"
   [header]="(editandoId ? 'Editar Opción — ' : 'Nueva Opción — ') + metaCategoriaActiva.titulo"
 >
-  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">Valor / Nombre *</label>
-      <input
-        pInputText
-        [(ngModel)]="formParametro.valor"
-        placeholder="Ej: Virtual, Híbrida, Nivel 4..."
-        maxlength="120"
-        class="tw-w-full"
-      />
-    </div>
+  <div class="nova-modal-body">
+    <div class="nova-modal-section">
+      <h4 class="nova-modal-section-title"><i class="pi pi-sliders-h"></i> Detalle del parámetro</h4>
 
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">
-        {{ metaCategoriaActiva.usaOrdenNivel ? 'Orden Secuencial de Nivel (Prelación)' : 'Orden de aparición' }}
-      </label>
-      <p-inputNumber
-        [(ngModel)]="formParametro.orden"
-        [min]="1"
-        [max]="50"
-        [showButtons]="true"
-        styleClass="tw-w-full"
-      ></p-inputNumber>
-      <small *ngIf="metaCategoriaActiva.usaOrdenNivel" class="tw-text-xs tw-text-gray-500">
-        Para matricularse en una materia de Nivel N, el estudiante deberá haber aprobado las materias del Nivel N-1.
+      <div class="nova-modal-grid-2-1">
+        <div class="nova-modal-field">
+          <label>Valor / Nombre *</label>
+          <input
+            pInputText
+            [(ngModel)]="formParametro.valor"
+            placeholder="Ej: Virtual, Híbrida, Nivel 4..."
+            maxlength="120"
+            class="tw-w-full"
+          />
+        </div>
+
+        <div class="nova-modal-field">
+          <label>{{ metaCategoriaActiva.usaOrdenNivel ? 'Orden (Prelación)' : 'Orden' }}</label>
+          <p-inputNumber
+            [(ngModel)]="formParametro.orden"
+            [min]="1"
+            [max]="50"
+            [showButtons]="true"
+            styleClass="tw-w-full"
+            inputStyleClass="tw-w-full"
+          ></p-inputNumber>
+        </div>
+      </div>
+
+      <small *ngIf="metaCategoriaActiva.usaOrdenNivel" class="nova-modal-hint">
+        Para matricularse en una materia de Nivel N, el estudiante deberá haber aprobado las materias obligatorias del Nivel N-1.
       </small>
-    </div>
 
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">Descripción (opcional)</label>
-      <input
-        pInputText
-        [(ngModel)]="formParametro.descripcion"
-        placeholder="Breve detalle informativo..."
-        maxlength="250"
-        class="tw-w-full"
-      />
+      <div class="nova-modal-field">
+        <label>Descripción (opcional)</label>
+        <input
+          pInputText
+          [(ngModel)]="formParametro.descripcion"
+          placeholder="Breve detalle informativo..."
+          maxlength="250"
+          class="tw-w-full"
+        />
+      </div>
     </div>
   </div>
 

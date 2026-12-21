@@ -16,49 +16,61 @@ import { NotificacionService } from '../../../../services/notificacion/notificac
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule, InputTextModule, CheckboxModule],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true" [draggable]="false"
-  [style]="{ width: '520px', maxWidth: '96vw' }" header="Recargos por mora" (onHide)="visibleChange.emit(false)">
+  [style]="{ width: '620px', maxWidth: '96vw' }" header="Recargos por mora" (onHide)="visibleChange.emit(false)">
 
-  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-1">
-    <p class="tw-text-sm tw-text-gray-600">
-      Una cuota no pagada y vencida genera un recargo por <strong>cada mes completo</strong> de atraso, de forma
-      acumulativa (mes 1, mes 2, mes 3…). El recargo se suma al total de esa cuota. Si la parte base ya se pagó, deja de crecer.
-    </p>
+  <div class="nova-modal-body">
+    <div class="nova-modal-section">
+      <p class="nova-modal-hint">
+        Una cuota no pagada y vencida genera un recargo por <strong>cada mes completo</strong> de atraso, de forma
+        acumulativa (mes 1, mes 2, mes 3…). El recargo se suma al total de esa cuota. Si la parte base ya se pagó, deja de crecer.
+      </p>
 
-    <div class="tw-flex tw-items-center tw-gap-2">
-      <p-checkbox [(ngModel)]="activo" [binary]="true" inputId="chkMora"></p-checkbox>
-      <label for="chkMora" class="tw-font-semibold">Aplicar recargos por mora</label>
+      <div class="nova-modal-toggle-row">
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <p-checkbox [(ngModel)]="activo" [binary]="true" inputId="chkMora"></p-checkbox>
+          <label for="chkMora" class="tw-cursor-pointer">Aplicar recargos por mora</label>
+        </div>
+        <span class="nova-modal-chip" *ngIf="activo">Activo</span>
+      </div>
     </div>
 
-    <ng-container *ngIf="activo">
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-3">
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Tipo</label>
+    <div class="nova-modal-section" *ngIf="activo">
+      <h4 class="nova-modal-section-title"><i class="pi pi-percentage"></i> Reglas de cálculo</h4>
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Tipo de recargo</label>
           <p-select [options]="tipos" [(ngModel)]="tipo" optionLabel="label" optionValue="value" styleClass="tw-w-full" appendTo="body"></p-select>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">{{ tipo === 'PORCENTAJE' ? 'Porcentaje mensual (%)' : 'Valor fijo mensual ($)' }}</label>
-          <p-inputNumber [(ngModel)]="valor" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full"></p-inputNumber>
+        <div class="nova-modal-field">
+          <label>{{ tipo === 'PORCENTAJE' ? 'Porcentaje mensual (%)' : 'Valor fijo mensual ($)' }}</label>
+          <p-inputNumber [(ngModel)]="valor" mode="decimal" [prefix]="tipo === 'FIJO' ? '$ ' : ''" [suffix]="tipo === 'PORCENTAJE' ? ' %' : ''"
+            [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Tope (% de la cuota, opcional)</label>
-          <p-inputNumber [(ngModel)]="tope" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" placeholder="Sin tope" styleClass="tw-w-full"></p-inputNumber>
+        <div class="nova-modal-field">
+          <label>Tope (% de la cuota, opcional)</label>
+          <p-inputNumber [(ngModel)]="tope" mode="decimal" suffix=" %" [minFractionDigits]="0" [maxFractionDigits]="2"
+            placeholder="Sin tope" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Aplicar desde</label>
+        <div class="nova-modal-field">
+          <label>Aplicar desde</label>
           <input type="date" pInputText [(ngModel)]="desde" class="tw-w-full" />
         </div>
       </div>
-      <small class="tw-text-gray-500">
+
+      <small class="nova-modal-hint">
         «Aplicar desde» evita cobrar con efecto retroactivo: los meses anteriores a esa fecha no generan recargo.
       </small>
-      <div class="tw-bg-gray-50 tw-rounded-lg tw-p-3 tw-text-sm">
-        <strong>Ejemplo:</strong> cuota de $70 con {{ tipo === 'PORCENTAJE' ? ((valor || 0) + '% mensual') : ('$' + (valor || 0) + ' fijo mensual') }}:
-        a 1 mes de atraso se suma <strong>\${{ ejemplo(1) | number:'1.2-2' }}</strong>, a 3 meses <strong>\${{ ejemplo(3) | number:'1.2-2' }}</strong>.
+
+      <div class="nova-modal-summary tw-bg-white">
+        <span>
+          <strong>Ejemplo:</strong> cuota de $70 con {{ tipo === 'PORCENTAJE' ? ((valor || 0) + '% mensual') : ('$' + (valor || 0) + ' fijo mensual') }}:
+          a 1 mes de atraso se suma <strong>\${{ ejemplo(1) | number:'1.2-2' }}</strong>, a 3 meses <strong>\${{ ejemplo(3) | number:'1.2-2' }}</strong>.
+        </span>
       </div>
-    </ng-container>
+    </div>
 
     <small *ngIf="error" class="tw-text-red-600">{{ error }}</small>
-    <small *ngIf="ultimaEjecucion" class="tw-text-green-700">{{ ultimaEjecucion }}</small>
+    <small *ngIf="ultimaEjecucion" class="tw-text-green-700 tw-font-medium">{{ ultimaEjecucion }}</small>
   </div>
 
   <ng-template pTemplate="footer">

@@ -54,30 +54,35 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
     </div>
 
     <!-- Registrar pago -->
-    <div class="tw-border tw-rounded-lg tw-p-3 tw-flex tw-flex-col tw-gap-2" *ngIf="r.saldo_c > 0">
-      <span class="tw-font-semibold tw-text-sm">Registrar pago (se aplica primero a la cuota más antigua)</span>
-      <div class="tw-flex tw-flex-wrap tw-gap-3 tw-items-end">
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto">
-          <label class="tw-text-xs tw-text-gray-600">Monto ($)</label>
-          <p-inputNumber [(ngModel)]="montoPago" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full sm:tw-w-40"></p-inputNumber>
+    <div class="nova-modal-section" *ngIf="r.saldo_c > 0">
+      <div class="nova-modal-section-header">
+        <h4 class="nova-modal-section-title"><i class="pi pi-dollar"></i> Registrar pago acumulado</h4>
+        <small class="nova-modal-hint">Se aplica automáticamente primero a la cuota más antigua.</small>
+      </div>
+      <div class="tw-flex tw-flex-wrap tw-gap-4 tw-items-end">
+        <div class="nova-modal-field tw-w-full sm:tw-w-44">
+          <label>Monto ($)</label>
+          <p-inputNumber [(ngModel)]="montoPago" mode="decimal" prefix="$ " [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto">
-          <label class="tw-text-xs tw-text-gray-600">Método</label>
-          <p-select [options]="metodos" [(ngModel)]="metodo" optionLabel="label" optionValue="value" styleClass="tw-w-full sm:tw-w-44" appendTo="body"></p-select>
+        <div class="nova-modal-field tw-w-full sm:tw-w-48">
+          <label>Método</label>
+          <p-select [options]="metodos" [(ngModel)]="metodo" optionLabel="label" optionValue="value" styleClass="tw-w-full" appendTo="body"></p-select>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-w-full sm:tw-w-auto" *ngIf="planesOpciones.length > 2">
-          <label class="tw-text-xs tw-text-gray-600">Aplicar a</label>
-          <p-select [options]="planesOpciones" [(ngModel)]="planFiltro" optionLabel="label" optionValue="value" styleClass="tw-w-full sm:tw-w-52" appendTo="body"></p-select>
+        <div class="nova-modal-field tw-w-full sm:tw-w-56" *ngIf="planesOpciones.length > 2">
+          <label>Aplicar a</label>
+          <p-select [options]="planesOpciones" [(ngModel)]="planFiltro" optionLabel="label" optionValue="value" styleClass="tw-w-full" appendTo="body"></p-select>
         </div>
         <button pButton type="button" icon="pi pi-check" label="Confirmar pago" [disabled]="procesando || !!errorPago"
           [loading]="procesando" (click)="pagar()"></button>
         <button pButton type="button" class="p-button-text" label="Pagar todo el saldo" (click)="montoPago = saldoAplicable / 100"></button>
       </div>
       <small *ngIf="errorPago" class="tw-text-red-600">{{ errorPago }}</small>
-      <div *ngIf="!errorPago && vistaPrevia.length" class="tw-text-sm tw-bg-gray-50 tw-rounded tw-p-2">
-        <strong>Vista previa:</strong>
-        <span *ngFor="let v of vistaPrevia; let last = last">
-          {{ v.concepto }} \${{ v.monto | number:'1.2-2' }}{{ v.completa ? ' (queda pagada)' : ' (parcial)' }}{{ last ? '' : ' · ' }}
+      <div *ngIf="!errorPago && vistaPrevia.length" class="nova-modal-summary tw-bg-white">
+        <span>
+          <strong>Vista previa:</strong>
+          <span *ngFor="let v of vistaPrevia; let last = last">
+            {{ v.concepto }} \${{ v.monto | number:'1.2-2' }}{{ v.completa ? ' (queda pagada)' : ' (parcial)' }}{{ last ? '' : ' · ' }}
+          </span>
         </span>
       </div>
     </div>
@@ -151,20 +156,24 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
   </div>
 
   <!-- Editar cuota -->
-  <p-dialog [(visible)]="mostrarEditar" [modal]="true" [style]="{ width: '420px' }" header="Editar cuota" appendTo="body">
-    <div *ngIf="edit" class="tw-flex tw-flex-col tw-gap-3 tw-mt-1">
-      <div class="tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Concepto</label>
-        <input pInputText [(ngModel)]="edit.concepto" maxlength="120" class="tw-w-full" />
-      </div>
-      <div class="tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Valor base ($)</label>
-        <p-inputNumber [(ngModel)]="edit.monto_base" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full"></p-inputNumber>
-        <small class="tw-text-gray-500">Ya pagado: \${{ edit.pagado | number:'1.2-2' }}. El total no puede quedar por debajo de eso.</small>
-      </div>
-      <div class="tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Vence</label>
-        <input type="date" pInputText [(ngModel)]="edit.fecha_vencimiento" class="tw-w-full" />
+  <p-dialog [(visible)]="mostrarEditar" [modal]="true" [draggable]="false" [style]="{ width: '520px', maxWidth: '95vw' }" header="Editar cuota" appendTo="body">
+    <div *ngIf="edit" class="nova-modal-body">
+      <div class="nova-modal-section">
+        <div class="nova-modal-field">
+          <label>Concepto</label>
+          <input pInputText [(ngModel)]="edit.concepto" maxlength="120" class="tw-w-full" />
+        </div>
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Valor base ($)</label>
+            <p-inputNumber [(ngModel)]="edit.monto_base" mode="decimal" prefix="$ " [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" inputStyleClass="tw-w-full"></p-inputNumber>
+          </div>
+          <div class="nova-modal-field">
+            <label>Fecha de vencimiento</label>
+            <input type="date" pInputText [(ngModel)]="edit.fecha_vencimiento" class="tw-w-full" />
+          </div>
+        </div>
+        <small class="nova-modal-hint">Ya pagado: \${{ edit.pagado | number:'1.2-2' }}. El total no puede quedar por debajo de ese valor.</small>
       </div>
       <small *ngIf="errorEdicion" class="tw-text-red-600">{{ errorEdicion }}</small>
     </div>
@@ -175,15 +184,17 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
   </p-dialog>
 
   <!-- Condonar recargo (reemplaza window.prompt) -->
-  <p-dialog [(visible)]="mostrarCondonar" [modal]="true" [style]="{ width: '440px' }" header="Condonar recargo por mora" appendTo="body">
-    <div *ngIf="cuotaCondonar" class="tw-flex tw-flex-col tw-gap-3 tw-mt-1">
-      <p class="tw-text-sm tw-text-gray-600 tw-m-0">
-        Condonar <strong>\${{ cuotaCondonar.recargo_acumulado | number:'1.2-2' }}</strong> de recargo en
-        <strong>{{ cuotaCondonar.concepto || ('#' + cuotaCondonar.obligacion_id) }}</strong>.
-      </p>
-      <div class="tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Motivo obligatorio (queda registrado en auditoría)</label>
-        <input pInputText [(ngModel)]="motivoCondonar" maxlength="300" placeholder="Ej: Acuerdo de pago aprobado por Dirección..." class="tw-w-full" />
+  <p-dialog [(visible)]="mostrarCondonar" [modal]="true" [draggable]="false" [style]="{ width: '500px', maxWidth: '95vw' }" header="Condonar recargo por mora" appendTo="body">
+    <div *ngIf="cuotaCondonar" class="nova-modal-body">
+      <div class="nova-modal-section">
+        <p class="nova-modal-hint">
+          Condonar <strong>\${{ cuotaCondonar.recargo_acumulado | number:'1.2-2' }}</strong> de recargo en
+          <strong>{{ cuotaCondonar.concepto || ('#' + cuotaCondonar.obligacion_id) }}</strong>.
+        </p>
+        <div class="nova-modal-field">
+          <label>Motivo obligatorio (queda registrado en auditoría)</label>
+          <input pInputText [(ngModel)]="motivoCondonar" maxlength="300" placeholder="Ej: Acuerdo de pago aprobado por Dirección..." class="tw-w-full" />
+        </div>
       </div>
     </div>
     <ng-template pTemplate="footer">

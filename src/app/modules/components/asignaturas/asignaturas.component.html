@@ -85,45 +85,54 @@
   <p-dialog
     [(visible)]="mostrarModal"
     [modal]="true"
-    [style]="{ width: '460px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '580px', maxWidth: '95vw' }"
     [header]="modoEdicion ? 'Editar Asignatura' : 'Nueva Asignatura'"
     (onHide)="cerrarModal()">
 
-    <div class="form-field">
-      <label>Nombre</label>
-      <input type="text" pInputText [(ngModel)]="form.nombre_asignatura" placeholder="Ej: Cocina regional ecuatoriana I" class="tw-w-full">
-    </div>
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-book"></i> Datos de la asignatura</h4>
+        <div class="nova-modal-field">
+          <label>Nombre de la asignatura *</label>
+          <input type="text" pInputText [(ngModel)]="form.nombre_asignatura" placeholder="Ej: Cocina regional ecuatoriana I" class="tw-w-full">
+        </div>
 
-    <div class="form-field">
-      <label>Nivel del pensum</label>
-      <p-select
-        [options]="nivelFormOptions"
-        [(ngModel)]="form.nivel"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecciona un nivel..."
-        styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
-    </div>
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Nivel del pensum *</label>
+            <p-select
+              [options]="nivelFormOptions"
+              [(ngModel)]="form.nivel"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona un nivel..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
 
-    <div class="form-field">
-      <label>Titulación</label>
-      <p-select
-        [options]="titulacionOptions"
-        [(ngModel)]="form.titulacion_id"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecciona una titulación..."
-        styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
-    </div>
+          <div class="nova-modal-field">
+            <label>Titulación *</label>
+            <p-select
+              [options]="titulacionOptions"
+              [(ngModel)]="form.titulacion_id"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona una titulación..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
+        </div>
 
-    <div class="form-field tw-flex tw-items-center tw-gap-2">
-      <p-checkbox [(ngModel)]="form.es_electiva" [binary]="true" inputId="es_electiva"></p-checkbox>
-      <label for="es_electiva">Es electiva</label>
+        <div class="nova-modal-toggle-row">
+          <div class="tw-flex tw-items-center tw-gap-2">
+            <p-checkbox [(ngModel)]="form.es_electiva" [binary]="true" inputId="es_electiva"></p-checkbox>
+            <label for="es_electiva" class="tw-cursor-pointer">Asignatura electiva (no bloquea el paso de nivel)</label>
+          </div>
+        </div>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">

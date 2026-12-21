@@ -289,66 +289,76 @@
   <p-dialog
     [(visible)]="mostrarModalNuevoEstudiante"
     [modal]="true"
-    [style]="{ width: '520px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '680px', maxWidth: '96vw' }"
     [header]="editandoEstudiante ? 'Editar Estudiante' : 'Registrar Nuevo Estudiante'"
     (onHide)="cerrarModal()">
 
-    <div class="form-grid">
-      <div class="form-field">
-        <label>Cédula (ID de Usuario) *</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.cedula" [readonly]="editandoEstudiante" placeholder="Ej: 0604069120" class="tw-w-full">
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-id-card"></i> Datos personales y acceso</h4>
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Cédula (ID de Usuario) *</label>
+            <input type="text" pInputText [(ngModel)]="nuevoEstudiante.cedula" [readonly]="editandoEstudiante" placeholder="Ej: 0604069120" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Código de estudiante {{ editandoEstudiante ? '*' : '(opcional)' }}</label>
+            <input type="text" pInputText [(ngModel)]="nuevoEstudiante.codigo_estudiante" placeholder="Auto si se deja vacío" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Nombre *</label>
+            <input type="text" pInputText [(ngModel)]="nuevoEstudiante.nombre" placeholder="Nombre" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Apellido *</label>
+            <input type="text" pInputText [(ngModel)]="nuevoEstudiante.apellido" placeholder="Apellido" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Correo electrónico *</label>
+            <input type="email" pInputText [(ngModel)]="nuevoEstudiante.email" placeholder="correo@ejemplo.com" class="tw-w-full">
+          </div>
+
+          <div class="nova-modal-field">
+            <label>Fecha de nacimiento</label>
+            <input type="date" pInputText [(ngModel)]="nuevoEstudiante.fecha_nacimiento" class="tw-w-full">
+            <small class="nova-modal-hint">Edad mínima de ingreso: 16 años.</small>
+          </div>
+        </div>
+
+        <div class="nova-modal-field" *ngIf="!editandoEstudiante">
+          <label>Contraseña inicial (opcional)</label>
+          <input type="password" pInputText [(ngModel)]="nuevoEstudiante.contrasena" placeholder="Si lo dejas vacío será Nova + Cédula" class="tw-w-full">
+          <small class="nova-modal-hint">Mínimo 8 caracteres con letras y números (por defecto: Nova + número de cédula).</small>
+        </div>
       </div>
 
-      <div class="form-field">
-        <label>Código de estudiante {{ editandoEstudiante ? '*' : '(opcional)' }}</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.codigo_estudiante" placeholder="Auto si se deja vacío" class="tw-w-full">
-      </div>
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-graduation-cap"></i> Titulación y fotografía</h4>
+        <div class="nova-modal-grid-2">
+          <div class="nova-modal-field">
+            <label>Titulación *</label>
+            <p-select
+              [options]="titulacionOptions"
+              [(ngModel)]="nuevoEstudiante.titulacion_id"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona una titulación..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
+          </div>
 
-      <div class="form-field">
-        <label>Nombre *</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.nombre" placeholder="Nombre" class="tw-w-full">
-      </div>
-
-      <div class="form-field">
-        <label>Apellido *</label>
-        <input type="text" pInputText [(ngModel)]="nuevoEstudiante.apellido" placeholder="Apellido" class="tw-w-full">
-      </div>
-
-      <div class="form-field tw-col-span-2">
-        <label>Email *</label>
-        <input type="email" pInputText [(ngModel)]="nuevoEstudiante.email" placeholder="correo@ejemplo.com" class="tw-w-full">
-      </div>
-
-      <div class="form-field tw-col-span-2" *ngIf="!editandoEstudiante">
-        <label>Contraseña inicial (opcional)</label>
-        <input type="password" pInputText [(ngModel)]="nuevoEstudiante.contrasena" placeholder="Si lo dejas vacío será Nova + Cédula" class="tw-w-full">
-        <small class="tw-text-gray-500">Mínimo 8 caracteres con letras y números (por defecto: Nova + número de cédula).</small>
-      </div>
-
-      <div class="form-field tw-col-span-2">
-        <label>Titulación *</label>
-        <p-select
-          [options]="titulacionOptions"
-          [(ngModel)]="nuevoEstudiante.titulacion_id"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Selecciona una titulación..."
-          styleClass="tw-w-full"
-          appendTo="body">
-        </p-select>
-      </div>
-
-      <div class="form-field tw-col-span-2">
-        <label>Fecha de nacimiento</label>
-        <input type="date" pInputText [(ngModel)]="nuevoEstudiante.fecha_nacimiento" class="tw-w-full">
-        <small class="tw-text-gray-500">Edad mínima de ingreso: 16 años.</small>
-      </div>
-
-      <div class="form-field tw-col-span-2">
-        <label>Foto tamaño carnet</label>
-        <input type="file" accept="image/*" (change)="onFotoSeleccionada($event)">
-        <small class="tw-text-gray-500">Se sube al guardar los datos del estudiante.</small>
+          <div class="nova-modal-field">
+            <label>Foto tamaño carnet (opcional)</label>
+            <input type="file" accept="image/*" (change)="onFotoSeleccionada($event)" class="tw-text-sm tw-pt-1">
+            <small class="nova-modal-hint">Se sube al guardar los datos del estudiante.</small>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -366,22 +376,26 @@
   <p-dialog
     [(visible)]="mostrarModalAsignarReceta"
     [modal]="true"
-    [style]="{ width: '440px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '500px', maxWidth: '95vw' }"
     header="Asignar Receta"
     (onHide)="cerrarModalAsignarReceta()">
 
-    <div class="form-field">
-      <label>Receta</label>
-      <p-select
-        [options]="recetaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
-        [(ngModel)]="recetaSeleccionadaId"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecciona una receta..."
-        styleClass="tw-w-full"
-        appendTo="body">
-      </p-select>
+    <div class="nova-modal-body">
+      <div class="nova-modal-section">
+        <div class="nova-modal-field">
+          <label>Receta</label>
+          <p-select
+            [options]="recetaOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
+            [(ngModel)]="recetaSeleccionadaId"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecciona una receta..."
+            styleClass="tw-w-full"
+            appendTo="body">
+          </p-select>
+        </div>
+      </div>
     </div>
 
     <ng-template pTemplate="footer">

@@ -199,13 +199,14 @@
   [(visible)]="mostrarModalTitulacion"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: modoEdicionTitulacion ? '480px' : '680px', maxWidth: '96vw' }"
+  [style]="{ width: modoEdicionTitulacion ? '600px' : '820px', maxWidth: '96vw' }"
   [header]="modoEdicionTitulacion ? 'Editar Titulación' : 'Nueva Titulación y Malla Curricular por Niveles'"
 >
-  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
-    <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-3">
-      <div class="sm:tw-col-span-6 tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Nombre de la Titulación *</label>
+  <div class="nova-modal-body">
+    <div class="nova-modal-section">
+      <h4 class="nova-modal-section-title"><i class="pi pi-graduation-cap"></i> Datos del programa</h4>
+      <div class="nova-modal-field">
+        <label>Nombre de la titulación *</label>
         <input
           pInputText
           [(ngModel)]="nombreTitulacion"
@@ -215,46 +216,51 @@
         />
       </div>
 
-      <div class="sm:tw-col-span-3 tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Tipo *</label>
-        <p-select
-          [options]="tipoOptions"
-          [(ngModel)]="tipoTitulacion"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-          styleClass="tw-w-full"
-        ></p-select>
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Tipo de programa *</label>
+          <p-select
+            [options]="tipoOptions"
+            [(ngModel)]="tipoTitulacion"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            styleClass="tw-w-full"
+          ></p-select>
+        </div>
+
+        <div class="nova-modal-field">
+          <label>Duración (meses) *</label>
+          <p-inputNumber
+            [(ngModel)]="duracionMeses"
+            [min]="1"
+            [max]="120"
+            [useGrouping]="false"
+            placeholder="Ej: 12"
+            styleClass="tw-w-full"
+            inputStyleClass="tw-w-full"
+          ></p-inputNumber>
+        </div>
       </div>
 
-      <div class="sm:tw-col-span-3 tw-flex tw-flex-col tw-gap-1">
-        <label class="tw-text-sm tw-font-medium">Duración (meses) *</label>
-        <p-inputNumber
-          [(ngModel)]="duracionMeses"
-          [min]="1"
-          [max]="120"
-          [useGrouping]="false"
-          placeholder="Ej: 12"
-          styleClass="tw-w-full"
-        ></p-inputNumber>
-      </div>
+      <small class="nova-modal-hint">
+        La duración en meses define también el límite máximo de cuotas mensuales a diferir en el módulo de Cobros.
+      </small>
     </div>
-    <small class="tw-text-xs tw-text-gray-500 -tw-mt-2">
-      La duración en meses define también el límite máximo de cuotas mensuales a diferir en el módulo de Cobros.
-    </small>
 
     <!-- Sección para agregar las asignaturas por niveles al crear la titulación -->
-    <div *ngIf="!modoEdicionTitulacion" class="tw-border tw-border-gray-200 tw-rounded-xl tw-p-4 tw-bg-gray-50">
-      <div class="tw-font-bold tw-text-sm tw-text-gray-900 tw-mb-1">
-        Asignaturas de la Malla Curricular por Niveles *
+    <div *ngIf="!modoEdicionTitulacion" class="nova-modal-section">
+      <div class="nova-modal-section-header">
+        <h4 class="nova-modal-section-title"><i class="pi pi-sitemap"></i> Asignaturas de la malla curricular *</h4>
+        <span class="nova-modal-chip" *ngIf="borradorAsignaturas.length > 0">{{ borradorAsignaturas.length }} agregada(s)</span>
       </div>
-      <p class="tw-text-xs tw-text-gray-500 tw-mb-3">
+      <p class="nova-modal-hint">
         Ingresa las materias que conforman esta titulación indicando a qué nivel pertenecen (Nivel 1, Nivel 2, etc.).
       </p>
 
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-12 tw-gap-2 tw-items-end">
-        <div class="sm:tw-col-span-5 tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-xs tw-font-semibold">Nombre de la asignatura</label>
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Nombre de la asignatura</label>
           <input
             pInputText
             [(ngModel)]="nuevaMateriaBorrador.nombre_asignatura"
@@ -265,8 +271,8 @@
           />
         </div>
 
-        <div class="sm:tw-col-span-4 tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-xs tw-font-semibold">Nivel del Pensum</label>
+        <div class="nova-modal-field">
+          <label>Nivel del pensum</label>
           <p-select
             [options]="nivelOptions"
             [(ngModel)]="nuevaMateriaBorrador.nivel"
@@ -276,25 +282,25 @@
             styleClass="tw-w-full"
           ></p-select>
         </div>
+      </div>
 
-        <div class="sm:tw-col-span-3 tw-flex tw-items-center tw-justify-between tw-gap-2">
-          <div class="tw-flex tw-items-center tw-gap-1">
-            <p-checkbox [(ngModel)]="nuevaMateriaBorrador.es_electiva" [binary]="true" inputId="chkElecNew"></p-checkbox>
-            <label for="chkElecNew" class="tw-text-xs">Electiva</label>
-          </div>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-plus"
-            label="Añadir"
-            size="small"
-            (click)="agregarMateriaAlBorrador()"
-          ></button>
+      <div class="nova-modal-toggle-row">
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <p-checkbox [(ngModel)]="nuevaMateriaBorrador.es_electiva" [binary]="true" inputId="chkElecNew"></p-checkbox>
+          <label for="chkElecNew" class="tw-cursor-pointer">Es asignatura electiva</label>
         </div>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-plus"
+          label="Añadir asignatura"
+          size="small"
+          (click)="agregarMateriaAlBorrador()"
+        ></button>
       </div>
 
       <!-- Lista de materias añadidas al borrador -->
-      <div *ngIf="borradorAsignaturas.length > 0" class="tw-mt-3 tw-bg-white tw-border tw-rounded-lg tw-divide-y tw-max-h-48 tw-overflow-y-auto">
+      <div *ngIf="borradorAsignaturas.length > 0" class="tw-bg-white tw-border tw-rounded-lg tw-divide-y tw-max-h-48 tw-overflow-y-auto">
         <div
           *ngFor="let item of borradorAsignaturas; let idx = index"
           class="tw-px-3 tw-py-2 tw-flex tw-items-center tw-justify-between tw-text-xs"
@@ -336,51 +342,59 @@
   [(visible)]="mostrarModalAsignatura"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: '480px', maxWidth: '95vw' }"
+  [style]="{ width: '600px', maxWidth: '95vw' }"
   [header]="modoEdicionAsignatura ? 'Editar Asignatura de la Malla' : 'Nueva Asignatura — ' + (titulacionActiva?.nombre_titulacion || '')"
 >
-  <div class="tw-flex tw-flex-col tw-gap-4 tw-mt-2">
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">Nombre de la Asignatura *</label>
-      <input
-        pInputText
-        [(ngModel)]="formAsignatura.nombre_asignatura"
-        placeholder="Ej: Pastelería Francesa II"
-        maxlength="120"
-        class="tw-w-full"
-      />
-    </div>
+  <div class="nova-modal-body">
+    <div class="nova-modal-section">
+      <h4 class="nova-modal-section-title"><i class="pi pi-book"></i> Configuración de la asignatura</h4>
+      <div class="nova-modal-field">
+        <label>Nombre de la asignatura *</label>
+        <input
+          pInputText
+          [(ngModel)]="formAsignatura.nombre_asignatura"
+          placeholder="Ej: Pastelería Francesa II"
+          maxlength="120"
+          class="tw-w-full"
+        />
+      </div>
 
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">Nivel del Pensum *</label>
-      <p-select
-        [options]="nivelOptions"
-        [(ngModel)]="formAsignatura.nivel"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-        styleClass="tw-w-full"
-      ></p-select>
-    </div>
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Nivel del pensum *</label>
+          <p-select
+            [options]="nivelOptions"
+            [(ngModel)]="formAsignatura.nivel"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            styleClass="tw-w-full"
+          ></p-select>
+        </div>
 
-    <div class="tw-flex tw-flex-col tw-gap-1">
-      <label class="tw-text-sm tw-font-medium">Asignatura Prerrequisito Específico (opcional)</label>
-      <p-select
-        [options]="prerrequisitosDisponiblesOptions"
-        [(ngModel)]="formAsignatura.prerrequisito_id"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-        styleClass="tw-w-full"
-      ></p-select>
-      <small class="tw-text-xs tw-text-gray-500">
+        <div class="nova-modal-field">
+          <label>Prerrequisito específico (opcional)</label>
+          <p-select
+            [options]="prerrequisitosDisponiblesOptions"
+            [(ngModel)]="formAsignatura.prerrequisito_id"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            styleClass="tw-w-full"
+          ></p-select>
+        </div>
+      </div>
+
+      <small class="nova-modal-hint">
         Además de exigir aprobar el nivel anterior, puedes requerir una materia específica de nivel inferior.
       </small>
-    </div>
 
-    <div class="tw-flex tw-items-center tw-gap-2">
-      <p-checkbox [(ngModel)]="formAsignatura.es_electiva" [binary]="true" inputId="chkElecModal"></p-checkbox>
-      <label for="chkElecModal" class="tw-text-sm">Asignatura electiva (no bloquea el paso al siguiente nivel)</label>
+      <div class="nova-modal-toggle-row">
+        <div class="tw-flex tw-items-center tw-gap-2">
+          <p-checkbox [(ngModel)]="formAsignatura.es_electiva" [binary]="true" inputId="chkElecModal"></p-checkbox>
+          <label for="chkElecModal" class="tw-cursor-pointer">Asignatura electiva (no bloquea el paso al siguiente nivel)</label>
+        </div>
+      </div>
     </div>
   </div>
 

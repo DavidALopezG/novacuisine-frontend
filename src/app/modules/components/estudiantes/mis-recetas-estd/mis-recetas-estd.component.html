@@ -57,47 +57,49 @@
   <p-dialog
     [(visible)]="mostrarModalDetalle"
     [modal]="true"
-    [style]="{ width: '620px' }"
-    [breakpoints]="{ '960px': '90vw' }"
+    [draggable]="false"
+    [style]="{ width: '680px', maxWidth: '96vw' }"
     [header]="recetaDetalle?.receta?.nombre || 'Ficha técnica'"
     (onHide)="cerrarModalDetalle()">
 
     <app-spinner [visible]="cargandoDetalle" texto="Cargando ficha técnica..."></app-spinner>
 
-    <ng-container *ngIf="!cargandoDetalle && recetaDetalle">
-      <p class="hint-text">
-        {{ recetaDetalle.receta.nombre_asignatura || 'Sin asignatura' }} ·
-        {{ recetaDetalle.receta.porciones }} porciones ·
-        {{ recetaDetalle.receta.tiempo_prep_min || '-' }} min
-      </p>
+    <div class="nova-modal-body" *ngIf="!cargandoDetalle && recetaDetalle">
+      <div class="nova-modal-summary">
+        <span><strong>{{ recetaDetalle.receta.nombre_asignatura || 'Sin asignatura' }}</strong></span>
+        <span>
+          <i class="pi pi-users tw-mr-1"></i>{{ recetaDetalle.receta.porciones }} porciones ·
+          <i class="pi pi-clock tw-mx-1"></i>{{ recetaDetalle.receta.tiempo_prep_min || '-' }} min
+        </span>
+      </div>
 
-      <p-divider></p-divider>
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-shopping-bag"></i> Ingredientes</h4>
+        <ul class="lista-ingredientes tw-mb-0" *ngIf="recetaDetalle.insumos?.length > 0">
+          <li *ngFor="let ing of recetaDetalle.insumos">
+            <ng-container *ngIf="ing.cantidad > 0; else alGustoEstd">
+              {{ ing.cantidad }} {{ ing.unidad_medida }} de {{ ing.nombre_insumo }}
+            </ng-container>
+            <ng-template #alGustoEstd>{{ ing.nombre_insumo }} (c/n, al gusto)</ng-template>
+          </li>
+        </ul>
+        <p *ngIf="!recetaDetalle.insumos || recetaDetalle.insumos.length === 0" class="nova-modal-hint">
+          Esta receta aún no tiene ingredientes registrados.
+        </p>
+      </div>
 
-      <h4 class="section-title"><i class="pi pi-list-check"></i> Pasos de preparación</h4>
-      <ol class="lista-pasos" *ngIf="recetaDetalle.ultima_version?.contenido_json?.pasos?.length > 0">
-        <li *ngFor="let paso of recetaDetalle.ultima_version.contenido_json.pasos">
-          <span class="paso-texto">{{ paso }}</span>
-        </li>
-      </ol>
-      <p *ngIf="!recetaDetalle.ultima_version?.contenido_json?.pasos?.length" class="hint-text">
-        Tu docente aún no ha registrado los pasos de preparación de esta receta.
-      </p>
-
-      <p-divider></p-divider>
-
-      <h4 class="section-title"><i class="pi pi-shopping-bag"></i> Ingredientes</h4>
-      <ul class="lista-ingredientes" *ngIf="recetaDetalle.insumos?.length > 0">
-        <li *ngFor="let ing of recetaDetalle.insumos">
-          <ng-container *ngIf="ing.cantidad > 0; else alGustoEstd">
-            {{ ing.cantidad }} {{ ing.unidad_medida }} de {{ ing.nombre_insumo }}
-          </ng-container>
-          <ng-template #alGustoEstd>{{ ing.nombre_insumo }} (c/n, al gusto)</ng-template>
-        </li>
-      </ul>
-      <p *ngIf="!recetaDetalle.insumos || recetaDetalle.insumos.length === 0" class="hint-text">
-        Esta receta aún no tiene ingredientes registrados.
-      </p>
-    </ng-container>
+      <div class="nova-modal-section">
+        <h4 class="nova-modal-section-title"><i class="pi pi-list-check"></i> Pasos de preparación</h4>
+        <ol class="lista-pasos tw-mb-0" *ngIf="recetaDetalle.ultima_version?.contenido_json?.pasos?.length > 0">
+          <li *ngFor="let paso of recetaDetalle.ultima_version.contenido_json.pasos">
+            <span class="paso-texto">{{ paso }}</span>
+          </li>
+        </ol>
+        <p *ngIf="!recetaDetalle.ultima_version?.contenido_json?.pasos?.length" class="nova-modal-hint">
+          Tu docente aún no ha registrado los pasos de preparación de esta receta.
+        </p>
+      </div>
+    </div>
 
     <ng-template pTemplate="footer">
       <button pButton type="button" label="Cerrar" class="p-button-text" (click)="cerrarModalDetalle()"></button>
