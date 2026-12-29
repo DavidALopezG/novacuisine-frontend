@@ -101,6 +101,7 @@
                 <tr>
                   <td>
                     {{ item.concepto || ('Cobro #' + item.obligacion_id) }}
+                    <small *ngIf="item.nombre_titulacion" class="tw-block tw-text-xs tw-text-amber-700 tw-font-medium">{{ item.nombre_titulacion }}</small>
                     <small *ngIf="item.numero_cuota" class="tw-block tw-text-gray-500">Cuota {{ item.numero_cuota
                       }}</small>
                     <small *ngIf="item.periodo_academico" class="tw-block tw-text-xs tw-text-gray-400">Periodo {{ item.periodo_academico }}</small>
@@ -155,6 +156,7 @@
               <div class="mov-card-top">
                 <div>
                   <div class="mov-concepto">{{ item.concepto || ('Cobro #' + item.obligacion_id) }}</div>
+                  <small *ngIf="item.nombre_titulacion" class="tw-block tw-text-xs tw-text-amber-700 tw-font-medium">{{ item.nombre_titulacion }}</small>
                   <small *ngIf="item.numero_cuota" class="mov-cuota">Cuota {{ item.numero_cuota }}</small>
                 </div>
                 <p-tag [severity]="estadoSeverity(item)" [value]="estadoReal(item)"></p-tag>

@@ -8,6 +8,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { CobrosService } from '../../../../services/cobros/cobros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 
@@ -34,13 +35,21 @@ function sumarMeses(base: string, meses: number): string {
   return iso(destino);
 }
 
+/** Ajusta una fecha YYYY-MM-DD a un día específico del mes (1..28). */
+function ajustarDiaMes(base: string, dia: number): string {
+  const [y, m] = base.split('-').map(Number);
+  const diaSeguro = Math.max(1, Math.min(28, Number(dia) || 5));
+  const ultimo = new Date(y, m, 0).getDate();
+  return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(diaSeguro, ultimo)).padStart(2, '0')}`;
+}
+
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 @Component({
   selector: 'app-plan-pagos-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule,
-    InputTextModule, CheckboxModule, TableModule],
+    InputTextModule, CheckboxModule, TableModule, TagModule],
   styles: [`
     .plan-body {
       display: flex;
@@ -112,6 +121,18 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
       padding: 2px 10px;
       border-radius: 999px;
     }
+    .plan-tit-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      color: #78350f;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+    }
     .plan-generar-bar {
       display: flex;
       flex-wrap: wrap;
@@ -146,24 +167,45 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
   `],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true"
-  [style]="{ width: '900px', maxWidth: '96vw' }" [draggable]="false" header="Nuevo plan de pagos" (onHide)="cerrar()">
+  [style]="{ width: '920px', maxWidth: '96vw' }" [draggable]="false" header="Nuevo plan de pagos" (onHide)="cerrar()">
 
   <div class="plan-body">
-    <!-- Bloque 1: Datos generales -->
+    <!-- Bloque 1: Estudiante y Titulación vinculada -->
     <div class="plan-section">
-      <div class="plan-field">
-        <label>Estudiante</label>
-        <p-select [options]="estudianteOptions" [(ngModel)]="estudianteId" optionLabel="label" optionValue="value"
-          [filter]="true" filterBy="label" filterPlaceholder="Buscar por nombre, código o CI..." emptyFilterMessage="Sin resultados"
-          placeholder="Selecciona un estudiante..." styleClass="tw-w-full" appendTo="body" (onChange)="alCambiarEstudiante()">
-        </p-select>
-        <small *ngIf="infoTitulacion" class="tw-text-gray-500">{{ infoTitulacion }}</small>
+      <div class="plan-grid-2">
+        <div class="plan-field">
+          <label>Estudiante *</label>
+          <p-select [options]="estudianteOptions" [(ngModel)]="estudianteId" optionLabel="label" optionValue="value"
+            [filter]="true" filterBy="label" filterPlaceholder="Buscar por nombre, código o CI..." emptyFilterMessage="Sin resultados"
+            placeholder="Selecciona un estudiante..." styleClass="tw-w-full" appendTo="body" (onChange)="alCambiarEstudiante()">
+          </p-select>
+        </div>
+
+        <div class="plan-field">
+          <label>Titulación del estudiante *</label>
+          <p-select [options]="titulacionesEstudianteOptions" [(ngModel)]="titulacionId" optionLabel="label" optionValue="value"
+            [disabled]="!estudianteId || titulacionesEstudianteOptions.length === 0"
+            placeholder="Selecciona la titulación..." styleClass="tw-w-full" appendTo="body" (onChange)="alCambiarTitulacion()">
+          </p-select>
+          <small *ngIf="estudianteId && titulacionesEstudianteOptions.length > 1" class="tw-text-amber-700">
+            Este estudiante cursa {{ titulacionesEstudianteOptions.length }} titulaciones. Elige para cuál generar el plan.
+          </small>
+        </div>
+      </div>
+
+      <div *ngIf="titulacionActual" class="plan-tit-banner">
+        <span><i class="pi pi-graduation-cap tw-mr-1"></i><strong>{{ titulacionActual.nombre_titulacion }}</strong></span>
+        <span>Duración máx.: <strong>{{ maxMesesPermitidos }} mes(es)</strong></span>
+        <span *ngIf="titulacionActual.fecha_inicio || titulacionActual.fecha_fin">
+          Vigencia: <strong>{{ titulacionActual.fecha_inicio || '—' }}</strong> → <strong>{{ titulacionActual.fecha_fin || 'Sin tope' }}</strong>
+        </span>
+        <span>Arancel base: <strong>Mat. \${{ (titulacionActual.valor_matricula || 0) | number:'1.2-2' }}</strong> · <strong>Mens. \${{ (titulacionActual.valor_mensualidad || 0) | number:'1.2-2' }}</strong></span>
       </div>
 
       <div class="plan-grid-nombre">
         <div class="plan-field">
           <label>Nombre del plan</label>
-          <input pInputText [(ngModel)]="nombre" maxlength="120" placeholder="Ej. Plan 2026-II" class="tw-w-full" />
+          <input pInputText [(ngModel)]="nombre" maxlength="120" placeholder="Ej. Plan Barismo (2026-II)" class="tw-w-full" />
         </div>
 
         <div class="plan-field">
@@ -183,6 +225,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
           <label for="chkMat" class="plan-section-title tw-cursor-pointer">Incluir matrícula inicial</label>
         </div>
         <small class="tw-text-gray-500" *ngIf="!incluyeMatricula">Desmarcado: el plan solo generará mensualidades.</small>
+        <small class="tw-text-gray-500" *ngIf="incluyeMatricula">Valor precargado desde la titulación (editable si aplica beca o acuerdo).</small>
       </div>
 
       <div class="plan-grid-2" *ngIf="incluyeMatricula">
@@ -194,7 +237,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
         </div>
         <div class="plan-field">
           <label>Fecha de vencimiento</label>
-          <input type="date" pInputText [(ngModel)]="fechaMatricula" class="tw-w-full" />
+          <input type="date" pInputText [(ngModel)]="fechaMatricula" [max]="fechaFinTitulacion || ''" class="tw-w-full" />
         </div>
       </div>
     </div>
@@ -203,7 +246,10 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
     <div class="plan-section">
       <div class="plan-section-header">
         <h4 class="plan-section-title"><i class="pi pi-calendar"></i> Mensualidades</h4>
-        <span class="plan-chip-limite">Máx. {{ maxMesesPermitidos }} meses</span>
+        <div class="tw-flex tw-flex-wrap tw-gap-2">
+          <span class="plan-chip-limite">Máx. {{ maxMesesPermitidos }} meses</span>
+          <span *ngIf="fechaFinTitulacion" class="plan-chip-limite">Límite: {{ fechaFinTitulacion }}</span>
+        </div>
       </div>
 
       <div class="plan-grid-3">
@@ -221,15 +267,15 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
         </div>
         <div class="plan-field">
           <label>1.ª fecha de vencimiento</label>
-          <input type="date" pInputText [(ngModel)]="fechaPrimera" class="tw-w-full" />
+          <input type="date" pInputText [(ngModel)]="fechaPrimera" [max]="fechaFinTitulacion || ''" class="tw-w-full" />
         </div>
       </div>
     </div>
 
     <!-- Acción: Generar tabla de cuotas -->
     <div class="plan-generar-bar">
-      <button pButton type="button" icon="pi pi-refresh" label="Generar cuotas" severity="secondary" (click)="generar()"></button>
-      <small class="tw-text-gray-500">Genera el detalle de cuotas abajo; luego puedes ajustar cualquier concepto, valor o fecha.</small>
+      <button pButton type="button" icon="pi pi-refresh" label="Generar / recalcular cuotas" severity="secondary" (click)="generar()"></button>
+      <small class="tw-text-gray-500">Los valores se precargan por defecto desde la titulación; puedes ajustar manualmente montos o fechas antes de guardar.</small>
     </div>
 
     <!-- Tabla editable de cuotas generadas -->
@@ -249,7 +295,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
             <td>{{ i + 1 }}</td>
             <td><input pInputText [(ngModel)]="c.concepto" maxlength="120" class="tw-w-full" /></td>
             <td><p-inputNumber [(ngModel)]="c.monto" mode="decimal" prefix="$ " [minFractionDigits]="2" [maxFractionDigits]="2" [style]="{ width: '100%' }" inputStyleClass="tw-w-full"></p-inputNumber></td>
-            <td><input type="date" pInputText [(ngModel)]="c.fecha_vencimiento" class="tw-w-full" /></td>
+            <td><input type="date" pInputText [(ngModel)]="c.fecha_vencimiento" [max]="fechaFinTitulacion || ''" class="tw-w-full" /></td>
             <td><button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-rounded p-button-danger p-button-sm" (click)="quitar(i)"></button></td>
           </tr>
         </ng-template>
@@ -278,10 +324,16 @@ export class PlanPagosDialogComponent implements OnChanges {
   @Input() estudianteInicial: any = null;
   @Input() periodosCatalogo: string[] = [];
   @Input() periodoActivo = '2026-II';
+  @Input() diaLimitePagoDefault = 5;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() creado = new EventEmitter<void>();
 
   estudianteId: any = null;
+  titulacionId: number | null = null;
+  titulacionesEstudianteOptions: { label: string; value: number }[] = [];
+  titulacionActual: any = null;
+  fechaFinTitulacion: string | null = null;
+
   nombre = '';
   periodoAcademico = '2026-II';
 
@@ -293,6 +345,7 @@ export class PlanPagosDialogComponent implements OnChanges {
       value: p
     }));
   }
+
   incluyeMatricula = true;
   montoMatricula: number | null = null;
   fechaMatricula = '';
@@ -302,7 +355,6 @@ export class PlanPagosDialogComponent implements OnChanges {
   fechaPrimera = '';
   cuotas: CuotaEditable[] = [];
   guardando = false;
-  infoTitulacion = '';
 
   constructor(private cobros: CobrosService, private notif: NotificacionService) {}
 
@@ -313,6 +365,10 @@ export class PlanPagosDialogComponent implements OnChanges {
   private reiniciar(): void {
     const hoy = new Date();
     this.estudianteId = this.estudianteInicial ?? null;
+    this.titulacionId = null;
+    this.titulacionesEstudianteOptions = [];
+    this.titulacionActual = null;
+    this.fechaFinTitulacion = null;
     this.periodoAcademico = this.periodoActivo || '2026-II';
     this.nombre = `Plan ${this.periodoAcademico}`;
     this.incluyeMatricula = true;
@@ -321,55 +377,133 @@ export class PlanPagosDialogComponent implements OnChanges {
     this.maxMesesPermitidos = 12;
     this.numMensualidades = 12;
     this.montoMensualidad = null;
-    this.fechaPrimera = sumarMeses(iso(hoy), 1);
+    this.fechaPrimera = ajustarDiaMes(sumarMeses(iso(hoy), 1), this.diaLimitePagoDefault);
     this.cuotas = [];
-    this.infoTitulacion = '';
     this.guardando = false;
     if (this.estudianteId) this.alCambiarEstudiante();
   }
 
   alCambiarEstudiante(): void {
     const e = this.estudiantes.find(x => String(x.estudiante_id) === String(this.estudianteId));
-    const t = e ? this.titulaciones.find(x => x.titulacion_id === e.titulacion_id) : null;
-    if (t) {
-      const dur = Number(t.duracion_meses);
-      this.maxMesesPermitidos = (Number.isInteger(dur) && dur > 0) ? dur : 12;
-      this.numMensualidades = this.maxMesesPermitidos;
-      this.infoTitulacion = `${t.nombre_titulacion} · Duración máxima para diferir pagos: ${this.maxMesesPermitidos} meses`;
-    } else {
+    this.cuotas = [];
+    this.titulacionActual = null;
+    this.fechaFinTitulacion = null;
+
+    if (!e) {
+      this.titulacionesEstudianteOptions = [];
+      this.titulacionId = null;
+      return;
+    }
+
+    const titsEst: any[] = Array.isArray(e.titulaciones) && e.titulaciones.length > 0
+      ? e.titulaciones
+      : (e.titulacion_id ? [{ titulacion_id: Number(e.titulacion_id), nombre_titulacion: e.nombre_titulacion }] : []);
+
+    this.titulacionesEstudianteOptions = titsEst.map((t: any) => {
+      const cat = this.titulaciones.find(x => Number(x.titulacion_id) === Number(t.titulacion_id));
+      const nombreTit = cat?.nombre_titulacion || t.nombre_titulacion || `Titulación #${t.titulacion_id}`;
+      const dur = cat?.duracion_meses || t.duracion_meses || 12;
+      return {
+        label: `${nombreTit} (${dur} meses)`,
+        value: Number(t.titulacion_id)
+      };
+    });
+
+    this.titulacionId = this.titulacionesEstudianteOptions[0]?.value ?? null;
+    this.alCambiarTitulacion();
+  }
+
+  alCambiarTitulacion(): void {
+    const hoyIso = iso(new Date());
+    const t = this.titulacionId !== null
+      ? this.titulaciones.find(x => Number(x.titulacion_id) === Number(this.titulacionId))
+      : null;
+
+    this.titulacionActual = t || null;
+    this.cuotas = [];
+
+    if (!t) {
       this.maxMesesPermitidos = 12;
-      if ((this.numMensualidades || 12) > 12) this.numMensualidades = 12;
-      this.infoTitulacion = 'Sin titulación asignada · Límite máximo por defecto: 12 meses';
+      this.numMensualidades = 12;
+      this.fechaFinTitulacion = null;
+      return;
+    }
+
+    const dur = Number(t.duracion_meses);
+    this.maxMesesPermitidos = (Number.isInteger(dur) && dur > 0) ? dur : 12;
+    this.numMensualidades = this.maxMesesPermitidos;
+    this.fechaFinTitulacion = t.fecha_fin ? String(t.fecha_fin).slice(0, 10) : null;
+    this.nombre = `Plan ${t.nombre_titulacion} (${this.periodoAcademico})`;
+
+    const matDef = Number(t.valor_matricula || 0);
+    const menDef = Number(t.valor_mensualidad || 0);
+    const inicioBase = t.fecha_inicio ? String(t.fecha_inicio).slice(0, 10) : hoyIso;
+
+    this.incluyeMatricula = matDef > 0;
+    this.montoMatricula = matDef > 0 ? matDef : null;
+    this.fechaMatricula = (this.fechaFinTitulacion && inicioBase > this.fechaFinTitulacion)
+      ? this.fechaFinTitulacion
+      : inicioBase;
+
+    this.montoMensualidad = menDef > 0 ? menDef : null;
+    let primera = ajustarDiaMes(sumarMeses(inicioBase, 1), this.diaLimitePagoDefault);
+    if (this.fechaFinTitulacion && primera > this.fechaFinTitulacion) {
+      primera = inicioBase <= this.fechaFinTitulacion ? inicioBase : this.fechaFinTitulacion;
+    }
+    this.fechaPrimera = primera;
+
+    // Si la titulación ya tiene aranceles configurados, genera las cuotas por defecto inmediatamente
+    if (menDef > 0) {
+      this.generar(true);
     }
   }
 
-  generar(): void {
+  generar(silencioso = false): void {
     const n = Number(this.numMensualidades);
     if (!Number.isInteger(n) || n < 1 || n > this.maxMesesPermitidos) {
-      this.notif.advertencia(`El número de mensualidades debe estar entre 1 y ${this.maxMesesPermitidos} meses según la duración de la titulación.`);
+      if (!silencioso) {
+        this.notif.advertencia(`El número de mensualidades debe estar entre 1 y ${this.maxMesesPermitidos} meses según la duración de la titulación.`);
+      }
       return;
     }
     if (!this.montoMensualidad || this.montoMensualidad <= 0) {
-      this.notif.advertencia('Ingresa el valor de la mensualidad.');
+      if (!silencioso) this.notif.advertencia('Ingresa el valor de la mensualidad.');
       return;
     }
     if (this.incluyeMatricula && (!this.montoMatricula || this.montoMatricula <= 0)) {
-      this.notif.advertencia('Ingresa el valor de la matrícula o desmarca la opción.');
+      if (!silencioso) this.notif.advertencia('Ingresa el valor de la matrícula o desmarca la opción.');
       return;
     }
     if (!this.fechaPrimera || (this.incluyeMatricula && !this.fechaMatricula)) {
-      this.notif.advertencia('Completa las fechas de vencimiento.');
+      if (!silencioso) this.notif.advertencia('Completa las fechas de vencimiento.');
       return;
     }
+
+    const sufijoTit = this.titulacionActual?.nombre_titulacion
+      ? ` · ${this.titulacionActual.nombre_titulacion}`
+      : '';
     const lista: CuotaEditable[] = [];
+
     if (this.incluyeMatricula) {
-      lista.push({ concepto: 'Matrícula', tipo: 'MATRICULA', monto: this.montoMatricula, fecha_vencimiento: this.fechaMatricula });
+      const fMat = (this.fechaFinTitulacion && this.fechaMatricula > this.fechaFinTitulacion)
+        ? this.fechaFinTitulacion
+        : this.fechaMatricula;
+      lista.push({
+        concepto: `Matrícula${sufijoTit}`.slice(0, 120),
+        tipo: 'MATRICULA',
+        monto: this.montoMatricula,
+        fecha_vencimiento: fMat
+      });
     }
+
     for (let i = 0; i < n; i++) {
-      const fecha = sumarMeses(this.fechaPrimera, i);
+      let fecha = sumarMeses(this.fechaPrimera, i);
+      if (this.fechaFinTitulacion && fecha > this.fechaFinTitulacion) {
+        fecha = this.fechaFinTitulacion;
+      }
       const [y, m] = fecha.split('-').map(Number);
       lista.push({
-        concepto: `Mensualidad ${i + 1} - ${MESES[m - 1]} ${y}`,
+        concepto: `Mensualidad ${i + 1} - ${MESES[m - 1]} ${y}${sufijoTit}`.slice(0, 120),
         tipo: 'MENSUALIDAD',
         monto: this.montoMensualidad,
         fecha_vencimiento: fecha
@@ -388,6 +522,9 @@ export class PlanPagosDialogComponent implements OnChanges {
 
   get errorPlan(): string | null {
     if (!this.estudianteId) return this.cuotas.length ? 'Selecciona un estudiante.' : null;
+    if (this.titulacionesEstudianteOptions.length > 0 && !this.titulacionId) {
+      return 'Selecciona la titulación correspondiente al plan.';
+    }
     if (!this.nombre.trim()) return 'El plan necesita un nombre.';
     const vistos = new Set<string>();
     for (let i = 0; i < this.cuotas.length; i++) {
@@ -402,6 +539,9 @@ export class PlanPagosDialogComponent implements OnChanges {
       if (m > 10000) return `Cuota ${n}: el valor no puede superar $10.000.`;
       if (Math.round(m * 100) / 100 !== m) return `Cuota ${n}: máximo 2 decimales.`;
       if (!c.fecha_vencimiento) return `Cuota ${n}: falta la fecha.`;
+      if (this.fechaFinTitulacion && c.fecha_vencimiento > this.fechaFinTitulacion) {
+        return `Cuota ${n}: la fecha (${c.fecha_vencimiento}) supera la fecha límite de la titulación (${this.fechaFinTitulacion}).`;
+      }
     }
     if (this.cuotas.filter(c => c.tipo === 'MATRICULA').length > 1) return 'Solo puede haber una matrícula.';
     const cuotasMensualidad = this.cuotas.filter(c => c.tipo !== 'MATRICULA');
@@ -430,6 +570,7 @@ export class PlanPagosDialogComponent implements OnChanges {
     this.guardando = true;
     this.cobros.crearPlan({
       estudiante_id: this.estudianteId,
+      titulacion_id: this.titulacionId,
       nombre: this.nombre.trim(),
       periodo_academico: this.periodoAcademico,
       cuotas: this.cuotas.map(c => ({ concepto: c.concepto.trim(), tipo: c.tipo, monto: c.monto, fecha_vencimiento: c.fecha_vencimiento }))

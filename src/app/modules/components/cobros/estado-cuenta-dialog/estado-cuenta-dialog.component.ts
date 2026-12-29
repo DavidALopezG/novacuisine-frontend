@@ -33,7 +33,15 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
     <!-- Cabecera -->
     <div class="tw-flex tw-flex-wrap tw-justify-between tw-gap-2 tw-items-center">
       <div class="tw-text-sm tw-text-gray-600">
-        <div>{{ data.estudiante.nombre_titulacion || 'Sin titulación' }} · {{ data.estudiante.codigo_estudiante || 'Sin código' }}</div>
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5 tw-mb-1">
+          <ng-container *ngIf="data.estudiante.titulaciones?.length; else titUnicaCab">
+            <p-tag *ngFor="let t of data.estudiante.titulaciones" severity="warn" [value]="t.nombre_titulacion"></p-tag>
+          </ng-container>
+          <ng-template #titUnicaCab>
+            <span>{{ data.estudiante.nombre_titulacion || 'Sin titulación' }}</span>
+          </ng-template>
+          <span>· {{ data.estudiante.codigo_estudiante || 'Sin código' }}</span>
+        </div>
         <div>{{ data.estudiante.email || 'Sin correo' }}</div>
       </div>
       <button pButton type="button" icon="pi pi-envelope" label="Enviar recordatorio por correo" severity="secondary"
@@ -103,6 +111,7 @@ const c100 = (v: any) => Math.round(parseFloat(v ?? 0) * 100);
             <td>{{ q.mes }}</td>
             <td>
               {{ q.concepto || ('Cobro #' + q.obligacion_id) }}
+              <small *ngIf="q.nombre_titulacion" class="tw-text-amber-700 tw-font-medium tw-block">{{ q.nombre_titulacion }}</small>
               <small *ngIf="q.numero_cuota" class="tw-text-gray-500 tw-block">{{ q.plan_nombre }} · cuota {{ q.numero_cuota }}</small>
             </td>
             <td>{{ q.fecha_vencimiento | date:'dd/MM/yyyy' }}</td>

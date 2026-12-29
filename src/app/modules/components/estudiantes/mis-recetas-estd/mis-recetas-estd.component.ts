@@ -5,6 +5,7 @@ import { RecetasService } from '../../../../services/recetas/recetas.service';
 import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
+import { APP_CONFIG } from '../../../../config/app.config.env';
 
 import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
@@ -27,6 +28,7 @@ interface RecetaAsignada {
   precio_venta_sugerido: number | null;
   fecha_acceso: string;
   periodo_academico?: string | null;
+  imagen_ruta?: string | null;
 }
 
 @Component({
@@ -111,6 +113,12 @@ export class MisRecetasEstdComponent implements OnInit {
 
   verTodosLosPeriodos(): void {
     this.filtroPeriodo = '';
+  }
+
+  urlImagen(ruta: string | null | undefined): string {
+    if (!ruta) return '';
+    const raiz = APP_CONFIG.apiUrl.replace(/\/api\/?$/, '');
+    return `${raiz}${ruta}`;
   }
 
   cargarMisRecetas(): void {

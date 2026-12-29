@@ -130,6 +130,7 @@
         <td><p-tag severity="secondary" [value]="o.periodo_academico || periodoActivo"></p-tag></td>
         <td>
           <span>{{ o.concepto || 'Cobro único' }}</span>
+          <small *ngIf="o.nombre_titulacion" class="tw-block tw-text-xs tw-text-amber-700 tw-font-medium">{{ o.nombre_titulacion }}</small>
           <small *ngIf="o.numero_cuota" class="tw-block tw-text-gray-500">{{ o.plan_nombre }} · cuota {{ o.numero_cuota }}/{{ o.plan_total_cuotas }}</small>
         </td>
         <td>{{ o.fecha_vencimiento | date:'dd/MM/yyyy' }}</td>
@@ -257,10 +258,24 @@
           <p-select 
             [options]="estudianteOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados" 
             [(ngModel)]="nuevaObligacion.estudiante_id" 
+            (onChange)="alCambiarEstudianteCobroUnico()"
             optionLabel="label" 
             optionValue="value" 
             placeholder="Selecciona un estudiante..." 
             styleClass="tw-w-full" 
+            appendTo="body">
+          </p-select>
+        </div>
+
+        <div class="nova-modal-field" *ngIf="titulacionesEstudianteCobroUnico.length > 0">
+          <label>Titulación vinculada</label>
+          <p-select
+            [options]="titulacionesEstudianteCobroUnico"
+            [(ngModel)]="nuevaObligacion.titulacion_id"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecciona la titulación..."
+            styleClass="tw-w-full"
             appendTo="body">
           </p-select>
         </div>
@@ -386,6 +401,7 @@
   <app-plan-pagos-dialog [(visible)]="mostrarPlan" [estudianteOptions]="estudianteOptions" [estudiantes]="estudiantes"
     [titulaciones]="titulaciones" [estudianteInicial]="estudiantePlanInicial"
     [periodosCatalogo]="periodosCatalogo" [periodoActivo]="filtroPeriodo || periodoActivo"
+    [diaLimitePagoDefault]="diaLimitePagoDefault"
     (creado)="refrescarTodo()"></app-plan-pagos-dialog>
 
   <app-estado-cuenta-dialog [(visible)]="mostrarEstadoCuenta" [estudianteId]="estudianteEstadoCuenta"

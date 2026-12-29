@@ -27,7 +27,12 @@
 
       <div class="user-info">
         <h3>{{ perfil.nombre }} {{ perfil.apellido }}</h3>
-        <p class="titulacion">{{ perfil.nombre_titulacion || 'Sin titulación asignada' }}</p>
+        <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-my-1" *ngIf="perfil.titulaciones?.length; else titPerfilUnica">
+          <p-tag *ngFor="let t of perfil.titulaciones" severity="warn" [value]="t.nombre_titulacion"></p-tag>
+        </div>
+        <ng-template #titPerfilUnica>
+          <p class="titulacion">{{ perfil.nombre_titulacion || 'Sin titulación asignada' }}</p>
+        </ng-template>
         <p class="codigo">{{ perfil.codigo_estudiante }}</p>
         <div class="tw-mt-2" *ngIf="avanceMalla?.resumen?.nivel_actual_nombre">
           <p-tag
@@ -65,6 +70,15 @@
               <small class="malla-card-subtitle">Materias aprobadas, en curso y próximos niveles de tu titulación.</small>
             </div>
             <p-tag severity="info" [value]="'Periodo ' + avanceMalla.periodo_activo"></p-tag>
+          </div>
+          <div *ngIf="avancesMalla.length > 1" class="tw-flex tw-flex-wrap tw-gap-2 tw-px-4 tw-pb-3">
+            <button *ngFor="let m of avancesMalla; let idx = index" pButton type="button"
+              [label]="m.nombre_titulacion || ('Titulación ' + (idx + 1))"
+              [severity]="indiceMallaActiva === idx ? 'warn' : 'secondary'"
+              [outlined]="indiceMallaActiva !== idx"
+              size="small"
+              (click)="seleccionarMalla(idx)">
+            </button>
           </div>
         </ng-template>
 

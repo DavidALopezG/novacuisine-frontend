@@ -8,6 +8,7 @@ import { EstudiantesService } from '../../../../services/estudiantes/estudiantes
 import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
+import { APP_CONFIG } from '../../../../config/app.config.env';
 
 import { ConfirmationService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
@@ -34,6 +35,7 @@ interface Receta {
   tiempo_prep_min: number;
   usuario_creador_id?: string | number;
   periodo_academico?: string | null;
+  imagen_ruta?: string | null;
   asignatura_id: number | null;
   nombre_asignatura: string | null;
   autor: string;
@@ -56,9 +58,26 @@ interface IngredienteForm {
   insumo_id: number;
   nombre_insumo: string;
   unidad_medida: string;
+  unidad_base_insumo?: string;
   cantidad: number;
   es_al_gusto: boolean;
 }
+
+const UNIDADES_CONV: Record<string, { familia: string; factor: number }> = {
+  mg: { familia: 'MASA', factor: 0.001 }, miligramo: { familia: 'MASA', factor: 0.001 }, miligramos: { familia: 'MASA', factor: 0.001 },
+  g: { familia: 'MASA', factor: 1 }, gr: { familia: 'MASA', factor: 1 }, grs: { familia: 'MASA', factor: 1 }, gramo: { familia: 'MASA', factor: 1 }, gramos: { familia: 'MASA', factor: 1 },
+  oz: { familia: 'MASA', factor: 28.349523125 }, onza: { familia: 'MASA', factor: 28.349523125 }, onzas: { familia: 'MASA', factor: 28.349523125 },
+  lb: { familia: 'MASA', factor: 453.59237 }, lbs: { familia: 'MASA', factor: 453.59237 }, libra: { familia: 'MASA', factor: 453.59237 }, libras: { familia: 'MASA', factor: 453.59237 },
+  kg: { familia: 'MASA', factor: 1000 }, kilo: { familia: 'MASA', factor: 1000 }, kilos: { familia: 'MASA', factor: 1000 }, kilogramo: { familia: 'MASA', factor: 1000 }, kilogramos: { familia: 'MASA', factor: 1000 },
+  ml: { familia: 'VOLUMEN', factor: 1 }, mililitro: { familia: 'VOLUMEN', factor: 1 }, mililitros: { familia: 'VOLUMEN', factor: 1 }, cc: { familia: 'VOLUMEN', factor: 1 },
+  cdta: { familia: 'VOLUMEN', factor: 5 }, cucharadita: { familia: 'VOLUMEN', factor: 5 }, cucharaditas: { familia: 'VOLUMEN', factor: 5 }, tsp: { familia: 'VOLUMEN', factor: 5 },
+  cda: { familia: 'VOLUMEN', factor: 15 }, cucharada: { familia: 'VOLUMEN', factor: 15 }, cucharadas: { familia: 'VOLUMEN', factor: 15 }, tbsp: { familia: 'VOLUMEN', factor: 15 },
+  'oz fl': { familia: 'VOLUMEN', factor: 29.5735 }, 'fl oz': { familia: 'VOLUMEN', factor: 29.5735 },
+  taza: { familia: 'VOLUMEN', factor: 240 }, tazas: { familia: 'VOLUMEN', factor: 240 }, cup: { familia: 'VOLUMEN', factor: 240 }, cups: { familia: 'VOLUMEN', factor: 240 },
+  l: { familia: 'VOLUMEN', factor: 1000 }, lt: { familia: 'VOLUMEN', factor: 1000 }, lts: { familia: 'VOLUMEN', factor: 1000 }, litro: { familia: 'VOLUMEN', factor: 1000 }, litros: { familia: 'VOLUMEN', factor: 1000 },
+  u: { familia: 'CONTEO', factor: 1 }, ud: { familia: 'CONTEO', factor: 1 }, uds: { familia: 'CONTEO', factor: 1 }, unid: { familia: 'CONTEO', factor: 1 }, unidad: { familia: 'CONTEO', factor: 1 }, unidades: { familia: 'CONTEO', factor: 1 }, pieza: { familia: 'CONTEO', factor: 1 }, piezas: { familia: 'CONTEO', factor: 1 },
+  docena: { familia: 'CONTEO', factor: 12 }, docenas: { familia: 'CONTEO', factor: 12 }
+};
 
 @Component({
   selector: 'app-recetario-maestro',
@@ -93,7 +112,7 @@ export class RecetarioMaestroComponent implements OnInit {
   recetas: Receta[] = [];
   asignaturas: any[] = [];
   catalogoInsumos: Insumo[] = [];
-  unidadesMedida: string[] = ['gramos', 'kilogramos', 'ml', 'litros', 'unidad'];
+  unidadesMedida: string[] = ['gramos', 'kilogramos', 'libras', 'onzas', 'ml', 'litros', 'tazas', 'cucharadas', 'cucharaditas', 'unidad', 'docena'];
   estudiantes: any[] = [];
 
   loading = true;
@@ -130,9 +149,16 @@ export class RecetarioMaestroComponent implements OnInit {
   pasosNuevaReceta: string[] = [];
   nuevoPasoTextoNueva = '';
 
+  // ── Imagen del resultado de la receta ───────────────────
+  imagenSeleccionada: File | null = null;
+  imagenPreviewUrl: string | null = null;
+  imagenActualRuta: string | null = null;
+  subiendoImagenReceta = false;
+
   // ── Selector compartido de ingredientes ─────────────────
   selectorInsumoId: number | null = null;
   selectorCantidad: number = 1;
+  selectorUnidad: string = '';
   selectorAlGusto: boolean = false; // "cantidad necesaria" (c/n): canela, aceite para freír, etc.
 
   nuevoInsumoNombre = '';
@@ -326,9 +352,93 @@ export class RecetarioMaestroComponent implements OnInit {
   }
 
   get unidadInsumoSeleccionado(): string {
+    if (this.selectorUnidad) return this.selectorUnidad;
     if (!this.selectorInsumoId) return '';
     const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === Number(this.selectorInsumoId));
     return insumo?.unidad_medida || '';
+  }
+
+  get unidadesSelectorOptions(): string[] {
+    const base = new Set<string>(this.unidadesMedida);
+    if (this.selectorUnidad) base.add(this.selectorUnidad);
+    const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === Number(this.selectorInsumoId));
+    if (insumo?.unidad_medida) base.add(insumo.unidad_medida);
+    return Array.from(base);
+  }
+
+  alCambiarInsumoSelector(): void {
+    const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === Number(this.selectorInsumoId));
+    this.selectorUnidad = insumo?.unidad_medida || this.unidadesMedida[0] || 'gramos';
+  }
+
+  factorConversionLocal(origen: string, destino: string): number | null {
+    const o = String(origen || '').trim().toLowerCase();
+    const d = String(destino || '').trim().toLowerCase();
+    if (!o || !d || o === d) return 1;
+    const io = UNIDADES_CONV[o];
+    const id = UNIDADES_CONV[d];
+    if (!io || !id || io.familia !== id.familia) return null;
+    return io.factor / id.factor;
+  }
+
+  estimarSubtotalIngrediente(ing: IngredienteForm): { subtotal: number; convertible: boolean; unidadBase: string } {
+    const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === Number(ing.insumo_id));
+    const unidadBase = ing.unidad_base_insumo || insumo?.unidad_medida || ing.unidad_medida;
+    if (ing.es_al_gusto || !insumo || Number(ing.cantidad) <= 0) {
+      return { subtotal: 0, convertible: true, unidadBase };
+    }
+    const factor = this.factorConversionLocal(ing.unidad_medida, unidadBase);
+    if (factor === null) {
+      return { subtotal: 0, convertible: false, unidadBase };
+    }
+    const sub = Math.round(Number(ing.cantidad) * factor * Number(insumo.costo_unitario || 0) * 100) / 100;
+    return { subtotal: sub, convertible: true, unidadBase };
+  }
+
+  costoTotalEstimadoLista(lista: IngredienteForm[]): number {
+    const sum = lista.reduce((acc, ing) => acc + this.estimarSubtotalIngrediente(ing).subtotal, 0);
+    return Math.round(sum * 100) / 100;
+  }
+
+  urlImagen(ruta: string | null | undefined): string {
+    if (!ruta) return '';
+    const raiz = APP_CONFIG.apiUrl.replace(/\/api\/?$/, '');
+    return `${raiz}${ruta}`;
+  }
+
+  onImagenRecetaSeleccionada(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    this.imagenSeleccionada = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.imagenPreviewUrl = typeof reader.result === 'string' ? reader.result : null;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  limpiarImagenSeleccionada(): void {
+    this.imagenSeleccionada = null;
+    this.imagenPreviewUrl = null;
+  }
+
+  eliminarImagenActualReceta(): void {
+    if (!this.recetaSeleccionadaId || !this.imagenActualRuta || this.subiendoImagenReceta) return;
+    this.subiendoImagenReceta = true;
+    this.recetasService.eliminarImagen(this.recetaSeleccionadaId).subscribe({
+      next: () => {
+        this.subiendoImagenReceta = false;
+        this.imagenActualRuta = null;
+        this.limpiarImagenSeleccionada();
+        this.notif.exito('Imagen del resultado eliminada.');
+        this.cargarRecetas();
+      },
+      error: (err) => {
+        this.subiendoImagenReceta = false;
+        this.notif.error(err?.error?.error || 'No se pudo eliminar la imagen.');
+      }
+    });
   }
 
   get insumosFiltrados(): Insumo[] {
@@ -369,6 +479,8 @@ export class RecetarioMaestroComponent implements OnInit {
     this.ingredientesNuevaReceta = [];
     this.pasosNuevaReceta = [];
     this.nuevoPasoTextoNueva = '';
+    this.imagenActualRuta = null;
+    this.limpiarImagenSeleccionada();
     this.resetSelectorIngrediente();
     this.mostrarModalReceta = true;
   }
@@ -376,6 +488,8 @@ export class RecetarioMaestroComponent implements OnInit {
   editarReceta(receta: Receta): void {
     this.modoEdicion = true;
     this.recetaSeleccionadaId = receta.receta_id;
+    this.imagenActualRuta = receta.imagen_ruta || null;
+    this.limpiarImagenSeleccionada();
     this.formReceta = {
       nombre: receta.nombre,
       porciones: receta.porciones,
@@ -390,6 +504,8 @@ export class RecetarioMaestroComponent implements OnInit {
   cerrarModal(): void {
     this.mostrarModalReceta = false;
     this.recetaSeleccionadaId = null;
+    this.imagenActualRuta = null;
+    this.limpiarImagenSeleccionada();
     this.ingredientesNuevaReceta = [];   // ← limpiar siempre al cerrar
     this.pasosNuevaReceta = [];
     this.nuevoPasoTextoNueva = '';
@@ -403,8 +519,32 @@ export class RecetarioMaestroComponent implements OnInit {
     }
 
     if (this.modoEdicion && this.recetaSeleccionadaId) {
-      this.recetasService.actualizarReceta(this.recetaSeleccionadaId, this.formReceta).subscribe({
-        next: () => { this.notif.exito('Receta actualizada correctamente'); this.cerrarModal(); this.cargarRecetas(); },
+      const idEditar = this.recetaSeleccionadaId;
+      const archivoPendiente = this.imagenSeleccionada;
+      this.recetasService.actualizarReceta(idEditar, this.formReceta).subscribe({
+        next: () => {
+          if (archivoPendiente) {
+            this.subiendoImagenReceta = true;
+            this.recetasService.subirImagen(idEditar, archivoPendiente).subscribe({
+              next: () => {
+                this.subiendoImagenReceta = false;
+                this.notif.exito('Receta e imagen del resultado actualizadas.');
+                this.cerrarModal();
+                this.cargarRecetas();
+              },
+              error: (errImg) => {
+                this.subiendoImagenReceta = false;
+                this.notif.advertencia(errImg?.error?.error || 'Receta actualizada, pero no se pudo subir la imagen.');
+                this.cerrarModal();
+                this.cargarRecetas();
+              }
+            });
+          } else {
+            this.notif.exito('Receta actualizada correctamente');
+            this.cerrarModal();
+            this.cargarRecetas();
+          }
+        },
         error: (err) => this.notif.error(err?.error?.error || 'Error al actualizar la receta.')
       });
     } else {
@@ -429,17 +569,38 @@ export class RecetarioMaestroComponent implements OnInit {
         insumos: this.ingredientesNuevaReceta.map(i => ({
           insumo_id: i.insumo_id,
           cantidad: i.es_al_gusto ? 0 : Number(i.cantidad),
+          unidad_medida: i.unidad_medida,
           es_al_gusto: i.es_al_gusto
         })),
         contenido_json: this.pasosNuevaReceta.length > 0 ? { pasos: this.pasosNuevaReceta } : null
       };
 
+      const archivoPendiente = this.imagenSeleccionada;
       this.recetasService.crearReceta(payload).subscribe({
         next: (resp) => {
-          const total = resp?.message || 'Receta creada correctamente';
-          this.notif.exito(total);
-          this.cerrarModal();
-          this.cargarRecetas();
+          const nuevaId = resp?.receta?.receta_id;
+          if (nuevaId && archivoPendiente) {
+            this.subiendoImagenReceta = true;
+            this.recetasService.subirImagen(nuevaId, archivoPendiente).subscribe({
+              next: () => {
+                this.subiendoImagenReceta = false;
+                this.notif.exito('Receta y foto del resultado guardadas correctamente.');
+                this.cerrarModal();
+                this.cargarRecetas();
+              },
+              error: (errImg) => {
+                this.subiendoImagenReceta = false;
+                this.notif.advertencia(errImg?.error?.error || 'Receta creada, pero no se pudo subir la imagen.');
+                this.cerrarModal();
+                this.cargarRecetas();
+              }
+            });
+          } else {
+            const total = resp?.message || 'Receta creada correctamente';
+            this.notif.exito(total);
+            this.cerrarModal();
+            this.cargarRecetas();
+          }
         },
         error: (err) => this.notif.error(err?.error?.error || 'Error al crear la receta.')
       });
@@ -469,15 +630,12 @@ export class RecetarioMaestroComponent implements OnInit {
   resetSelectorIngrediente(): void {
     this.selectorInsumoId = null;
     this.selectorCantidad = 1;
+    this.selectorUnidad = '';
     this.selectorAlGusto = false;
   }
 
   agregarIngrediente(target: 'nueva' | 'version'): void {
-    // ── BUG FIX: convertir a número para evitar comparación estricta string vs number
     const idNum = Number(this.selectorInsumoId);
-    // "Al gusto / c/n" (ej. canela, aceite para freír): sin cantidad exacta.
-    // Se guarda como 0 porque la columna cantidad es NUMERIC NOT NULL en la BD
-    // (no admite NULL); el trigger de costo lo trata como $0 aporte al costo total.
     const cantNum = this.selectorAlGusto ? 0 : Number(this.selectorCantidad);
 
     if (!idNum || (!this.selectorAlGusto && cantNum <= 0)) {
@@ -485,30 +643,33 @@ export class RecetarioMaestroComponent implements OnInit {
       return;
     }
 
-    // ── BUG FIX: buscar por Number() para que 5 === "5" no sea un problema
     const insumo = this.catalogoInsumos.find(i => Number(i.insumo_id) === idNum);
     if (!insumo) {
       this.notif.error('Insumo no encontrado en el catálogo. Recarga la página e intenta de nuevo.');
       return;
     }
 
+    const unidadElegida = (this.selectorUnidad || insumo.unidad_medida || 'unidad').trim().slice(0, 20);
     const lista = target === 'nueva' ? this.ingredientesNuevaReceta : this.ingredientesVersion;
 
     const existente = lista.find(i => Number(i.insumo_id) === idNum);
     if (existente) {
-      // Si cualquiera de las dos cantidades a sumar es "al gusto", el resultado
-      // se mantiene como "al gusto" en vez de sumar cantidades incompatibles.
       if (this.selectorAlGusto || existente.es_al_gusto) {
         existente.es_al_gusto = true;
         existente.cantidad = 0;
-      } else {
+      } else if (existente.unidad_medida.toLowerCase() === unidadElegida.toLowerCase()) {
         existente.cantidad = Number((existente.cantidad + cantNum).toFixed(3));
+      } else {
+        // Si cambió de unidad para el mismo insumo, reemplaza con la nueva cantidad y unidad elegida
+        existente.cantidad = cantNum;
+        existente.unidad_medida = unidadElegida;
       }
     } else {
       lista.push({
         insumo_id: insumo.insumo_id,
         nombre_insumo: insumo.nombre_insumo,
-        unidad_medida: insumo.unidad_medida,
+        unidad_medida: unidadElegida,
+        unidad_base_insumo: insumo.unidad_medida,
         cantidad: cantNum,
         es_al_gusto: this.selectorAlGusto
       });
@@ -588,6 +749,7 @@ export class RecetarioMaestroComponent implements OnInit {
           a.nombre_insumo.localeCompare(b.nombre_insumo)
         );
         this.selectorInsumoId = nuevo.insumo_id;
+        this.selectorUnidad = nuevo.unidad_medida;
         this.nuevoInsumoNombre = '';
         this.nuevoInsumoCosto = 0;
         this.nuevoInsumoUnidad = '';
@@ -771,6 +933,7 @@ export class RecetarioMaestroComponent implements OnInit {
           insumo_id: Number(i.insumo_id),
           nombre_insumo: i.nombre_insumo,
           unidad_medida: i.unidad_medida,
+          unidad_base_insumo: i.unidad_base_insumo || i.unidad_medida,
           cantidad: Number(i.cantidad),
           // La BD no tiene columna es_al_gusto; se infiere de cantidad === 0
           // (nunca tendría sentido guardar 0 de un ingrediente real).
@@ -831,6 +994,7 @@ export class RecetarioMaestroComponent implements OnInit {
       insumos: this.ingredientesVersion.map(i => ({
         insumo_id: i.insumo_id,
         cantidad: i.es_al_gusto ? 0 : Number(i.cantidad),
+        unidad_medida: i.unidad_medida,
         es_al_gusto: i.es_al_gusto
       })),
       contenido_json: this.pasosVersion.length > 0 ? { pasos: this.pasosVersion } : null
@@ -899,8 +1063,11 @@ export class RecetarioMaestroComponent implements OnInit {
     }
 
     const estudiante = this.estudiantes.find(e => e.estudiante_id === this.estudianteSeleccionadoId);
-    const cruzaTitulacion = this.recetaAsignarTitulacionId && estudiante?.titulacion_id
-      && estudiante.titulacion_id !== this.recetaAsignarTitulacionId;
+    const titsEst: number[] = Array.isArray(estudiante?.titulaciones_ids) && estudiante.titulaciones_ids.length > 0
+      ? estudiante.titulaciones_ids.map(Number)
+      : (estudiante?.titulacion_id ? [Number(estudiante.titulacion_id)] : []);
+    const cruzaTitulacion = this.recetaAsignarTitulacionId && titsEst.length > 0
+      && !titsEst.includes(Number(this.recetaAsignarTitulacionId));
 
     if (cruzaTitulacion) {
       this.confirmacion.confirm({

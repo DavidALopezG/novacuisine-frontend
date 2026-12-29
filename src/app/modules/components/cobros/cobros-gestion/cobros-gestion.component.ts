@@ -38,6 +38,8 @@ interface Obligacion {
   monto_total: number;
   monto_pagado: number;
   concepto?: string | null;
+  titulacion_id?: number | null;
+  nombre_titulacion?: string | null;
   numero_cuota?: number | null;
   plan_nombre?: string | null;
   plan_total_cuotas?: number;
@@ -135,6 +137,7 @@ export class CobrosGestionComponent implements OnInit {
 
   estudianteOptions: { label: string; value: number }[] = [];
   titulaciones: any[] = [];
+  diaLimitePagoDefault = 5;
   resumen: any = null;
 
   // Nuevos diálogos (plan de pagos, estado de cuenta, configuración de mora)
@@ -180,12 +183,30 @@ export class CobrosGestionComponent implements OnInit {
   ];
 
   nuevaObligacion = {
-    estudiante_id: 0,
+    estudiante_id: 0 as any,
+    titulacion_id: null as number | null,
     concepto: '',
     monto_total: 0,
     fecha_vencimiento: '',
     periodo_academico: '2026-II'
   };
+
+  get titulacionesEstudianteCobroUnico(): { label: string; value: number }[] {
+    const est = this.estudiantes.find(x => String(x.estudiante_id) === String(this.nuevaObligacion.estudiante_id));
+    if (!est) return [];
+    const lista = Array.isArray(est.titulaciones) && est.titulaciones.length > 0
+      ? est.titulaciones
+      : (est.titulacion_id ? [{ titulacion_id: Number(est.titulacion_id), nombre_titulacion: est.nombre_titulacion }] : []);
+    return lista.map((t: any) => ({
+      label: t.nombre_titulacion || `Titulación #${t.titulacion_id}`,
+      value: Number(t.titulacion_id)
+    }));
+  }
+
+  alCambiarEstudianteCobroUnico(): void {
+    const opts = this.titulacionesEstudianteCobroUnico;
+    this.nuevaObligacion.titulacion_id = opts[0]?.value ?? null;
+  }
 
   // Importación Excel
   archivoSeleccionado: File | null = null;
@@ -225,6 +246,10 @@ export class CobrosGestionComponent implements OnInit {
         const activo = cat?.config_general?.periodo_activo || cat?.config?.periodo_activo;
         if (activo) {
           this.periodoActivo = activo;
+        }
+        const diaLim = Number(cat?.config_general?.dia_limite_pago_default);
+        if (Number.isInteger(diaLim) && diaLim >= 1 && diaLim <= 28) {
+          this.diaLimitePagoDefault = diaLim;
         }
         this.filtroPeriodo = this.periodoActivo;
         this.nuevaObligacion.periodo_academico = this.periodoActivo;
@@ -458,6 +483,7 @@ confirmarPago(): void {
   abrirModalNuevaObligacion(): void {
     this.nuevaObligacion = {
       estudiante_id: 0,
+      titulacion_id: null,
       concepto: '',
       monto_total: 0,
       fecha_vencimiento: '',
@@ -494,11 +520,16 @@ confirmarPago(): void {
     }
 
     const est = this.estudiantes.find(x => String(x.estudiante_id) === String(this.nuevaObligacion.estudiante_id));
-    const tit = est ? this.titulaciones.find(x => x.titulacion_id === est.titulacion_id) : null;
+    const titIdRef = this.nuevaObligacion.titulacion_id || est?.titulacion_id;
+    const tit = titIdRef ? this.titulaciones.find(x => Number(x.titulacion_id) === Number(titIdRef)) : null;
+    if (tit?.fecha_fin && this.nuevaObligacion.fecha_vencimiento > String(tit.fecha_fin).slice(0, 10)) {
+      this.notif.advertencia(`La fecha de vencimiento supera la fecha fin de "${tit.nombre_titulacion}" (${String(tit.fecha_fin).slice(0, 10)}).`);
+      return;
+    }
     const maxMeses = (tit && Number(tit.duracion_meses) > 0) ? Number(tit.duracion_meses) : 12;
     const fechaMax = new Date(d.getFullYear(), d.getMonth() + maxMeses, d.getDate());
     const limiteStr = `${fechaMax.getFullYear()}-${String(fechaMax.getMonth() + 1).padStart(2, '0')}-${String(fechaMax.getDate()).padStart(2, '0')}`;
-    if (this.nuevaObligacion.fecha_vencimiento > limiteStr) {
+    if (!tit?.fecha_fin && this.nuevaObligacion.fecha_vencimiento > limiteStr) {
       this.notif.advertencia(`La fecha de vencimiento supera la duración de la titulación del estudiante (${maxMeses} meses, máximo hasta ${limiteStr}).`);
       return;
     }

@@ -78,6 +78,10 @@ export class TitulacionesComponent implements OnInit {
   nombreTitulacion = '';
   tipoTitulacion = 'Titulación';
   duracionMeses: number | null = 12;
+  fechaInicio = '';
+  fechaFin = '';
+  valorMatricula: number | null = 0;
+  valorMensualidad: number | null = 0;
 
   // Borrador de asignaturas al crear una nueva titulación
   borradorAsignaturas: AsignaturaBorrador[] = [];
@@ -230,12 +234,51 @@ export class TitulacionesComponent implements OnInit {
   // GESTIÓN DE TITULACIONES (+ MALLA INICIAL)
   // ═════════════════════════════════════════════════════════════
 
+  private sumarMesesISO(fechaIso: string, meses: number): string {
+    if (!fechaIso || !Number.isInteger(meses) || meses < 1) return '';
+    const [y, m, d] = fechaIso.split('-').map(Number);
+    const destino = new Date(y, m - 1 + meses, 1);
+    const ultimo = new Date(destino.getFullYear(), destino.getMonth() + 1, 0).getDate();
+    destino.setDate(Math.min(d, ultimo));
+    const mm = String(destino.getMonth() + 1).padStart(2, '0');
+    const dd = String(destino.getDate()).padStart(2, '0');
+    return `${destino.getFullYear()}-${mm}-${dd}`;
+  }
+
+  alCambiarInicioODuracion(): void {
+    const d = Number(this.duracionMeses);
+    if (this.fechaInicio && Number.isInteger(d) && d >= 1 && d <= 120) {
+      this.fechaFin = this.sumarMesesISO(this.fechaInicio, d);
+    }
+  }
+
+  get costoTotalEstimadoModal(): number {
+    const mat = Number(this.valorMatricula) || 0;
+    const men = Number(this.valorMensualidad) || 0;
+    const mes = Number(this.duracionMeses) || 0;
+    return Math.round((mat + men * mes) * 100) / 100;
+  }
+
+  costoTotalPrograma(t: any): number {
+    if (!t) return 0;
+    const mat = Number(t.valor_matricula) || 0;
+    const men = Number(t.valor_mensualidad) || 0;
+    const mes = Number(t.duracion_meses) || 0;
+    return Math.round((mat + men * mes) * 100) / 100;
+  }
+
   abrirModalNuevaTitulacion(): void {
+    const hoy = new Date();
+    const hoyIso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     this.modoEdicionTitulacion = false;
     this.titulacionSeleccionadaId = null;
     this.nombreTitulacion = '';
     this.tipoTitulacion = this.tiposDisponibles[0] || 'Titulación';
     this.duracionMeses = 12;
+    this.fechaInicio = hoyIso;
+    this.fechaFin = this.sumarMesesISO(hoyIso, 12);
+    this.valorMatricula = 0;
+    this.valorMensualidad = 0;
     this.borradorAsignaturas = [];
     this.nuevaMateriaBorrador = {
       nombre_asignatura: '',
@@ -251,6 +294,10 @@ export class TitulacionesComponent implements OnInit {
     this.nombreTitulacion = titulacion.nombre_titulacion;
     this.tipoTitulacion = titulacion.tipo || 'Titulación';
     this.duracionMeses = titulacion.duracion_meses;
+    this.fechaInicio = titulacion.fecha_inicio ? String(titulacion.fecha_inicio).slice(0, 10) : '';
+    this.fechaFin = titulacion.fecha_fin ? String(titulacion.fecha_fin).slice(0, 10) : '';
+    this.valorMatricula = titulacion.valor_matricula !== null && titulacion.valor_matricula !== undefined ? Number(titulacion.valor_matricula) : 0;
+    this.valorMensualidad = titulacion.valor_mensualidad !== null && titulacion.valor_mensualidad !== undefined ? Number(titulacion.valor_mensualidad) : 0;
     this.borradorAsignaturas = [];
     this.mostrarModalTitulacion = true;
   }
@@ -298,6 +345,11 @@ export class TitulacionesComponent implements OnInit {
       return;
     }
 
+    if (this.fechaInicio && this.fechaFin && this.fechaFin < this.fechaInicio) {
+      this.notif.advertencia('La fecha de fin no puede ser anterior a la fecha de inicio.');
+      return;
+    }
+
     if (!this.modoEdicionTitulacion && this.borradorAsignaturas.length === 0) {
       this.notif.advertencia('Agrega al menos una asignatura de Nivel 1 a la malla curricular de la nueva titulación.');
       return;
@@ -307,7 +359,11 @@ export class TitulacionesComponent implements OnInit {
     const payload: any = {
       nombre_titulacion: nombre,
       tipo: this.tipoTitulacion,
-      duracion_meses: d
+      duracion_meses: d,
+      fecha_inicio: this.fechaInicio || null,
+      fecha_fin: this.fechaFin || null,
+      valor_matricula: Number(this.valorMatricula) || 0,
+      valor_mensualidad: Number(this.valorMensualidad) || 0
     };
     if (!this.modoEdicionTitulacion) {
       payload.asignaturas = this.borradorAsignaturas;

@@ -181,7 +181,35 @@
           styleClass="tw-w-full"
         ></p-select>
         <small class="tw-text-xs tw-text-gray-500">
-          Se selecciona automáticamente al crear nuevos horarios.
+          Se selecciona automáticamente al crear nuevos horarios y cobros.
+        </small>
+      </div>
+
+      <div class="tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-semibold tw-text-gray-800">Máximo de titulaciones simultáneas por estudiante</label>
+        <p-inputNumber
+          [(ngModel)]="maxTitulacionesEstudiante"
+          [min]="1"
+          [max]="10"
+          [showButtons]="true"
+          styleClass="tw-w-full"
+        ></p-inputNumber>
+        <small class="tw-text-xs tw-text-gray-500">
+          Cantidad máxima de titulaciones/certificaciones en las que un mismo estudiante puede estar matriculado a la vez.
+        </small>
+      </div>
+
+      <div class="tw-flex tw-flex-col tw-gap-1">
+        <label class="tw-text-sm tw-font-semibold tw-text-gray-800">Día límite de pago mensual sugerido (1-28)</label>
+        <p-inputNumber
+          [(ngModel)]="diaLimitePagoDefault"
+          [min]="1"
+          [max]="28"
+          [showButtons]="true"
+          styleClass="tw-w-full"
+        ></p-inputNumber>
+        <small class="tw-text-xs tw-text-gray-500">
+          Día del mes usado como referencia al generar fechas de vencimiento en nuevos planes de pago.
         </small>
       </div>
     </div>

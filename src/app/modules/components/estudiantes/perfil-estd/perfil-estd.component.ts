@@ -10,6 +10,7 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { DividerModule } from 'primeng/divider';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-perfil-estd',
@@ -25,6 +26,7 @@ import { DividerModule } from 'primeng/divider';
     MessageModule,
     ProgressBarModule,
     DividerModule,
+    ButtonModule,
   ],
   templateUrl: './perfil-estd.component.html',
   styleUrl: './perfil-estd.component.css'
@@ -34,6 +36,8 @@ export class PerfilEstdComponent implements OnInit {
   perfil: any = null;
   progresoPorAsignatura: any[] = [];
   avanceMalla: any = null;
+  avancesMalla: any[] = [];
+  indiceMallaActiva = 0;
   resumenAcademico: { total_recetas: number; recetas_aprobadas: number; porcentaje_avance: number } | null = null;
 
   loading = true;
@@ -53,7 +57,11 @@ export class PerfilEstdComponent implements OnInit {
       next: (data) => {
         this.perfil = data.perfil;
         this.progresoPorAsignatura = data.progresoPorAsignatura || [];
-        this.avanceMalla = data.avanceMalla || null;
+        this.avancesMalla = Array.isArray(data.avancesMalla) && data.avancesMalla.length > 0
+          ? data.avancesMalla
+          : (data.avanceMalla ? [data.avanceMalla] : []);
+        this.indiceMallaActiva = 0;
+        this.avanceMalla = this.avancesMalla[0] || data.avanceMalla || null;
         this.resumenAcademico = data.resumenAcademico;
         this.loading = false;
       },
@@ -63,6 +71,12 @@ export class PerfilEstdComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  seleccionarMalla(idx: number): void {
+    if (idx < 0 || idx >= this.avancesMalla.length) return;
+    this.indiceMallaActiva = idx;
+    this.avanceMalla = this.avancesMalla[idx];
   }
 
   estadoNivelLabel(estado: string): string {

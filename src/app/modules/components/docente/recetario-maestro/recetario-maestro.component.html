@@ -83,7 +83,17 @@
 
     <ng-template pTemplate="body" let-receta>
       <tr>
-        <td class="recipe-name">{{ receta.nombre }}</td>
+        <td class="recipe-name">
+          <div class="tw-flex tw-items-center tw-gap-2.5">
+            <img *ngIf="receta.imagen_ruta" [src]="urlImagen(receta.imagen_ruta)" [alt]="receta.nombre"
+              class="tw-w-10 tw-h-10 tw-rounded-lg tw-object-cover tw-border tw-border-gray-200 tw-shrink-0" />
+            <div *ngIf="!receta.imagen_ruta"
+              class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-gray-100 tw-text-gray-400 tw-flex tw-items-center tw-justify-center tw-shrink-0">
+              <i class="pi pi-image"></i>
+            </div>
+            <span>{{ receta.nombre }}</span>
+          </div>
+        </td>
         <td><p-tag severity="secondary" [value]="receta.periodo_academico || periodoActivo"></p-tag></td>
         <td><p-tag severity="info" [value]="receta.nombre_asignatura || 'Sin asignatura'"></p-tag></td>
         <td><p-tag [severity]="estadoSeverity(receta.estado_version)" [value]="receta.estado_version || 'Sin versión'"></p-tag></td>
@@ -190,6 +200,37 @@
         </div>
       </div>
 
+      <!-- Foto del resultado final del plato / bebida -->
+      <div class="nova-modal-section">
+        <div class="nova-modal-section-header">
+          <h4 class="nova-modal-section-title"><i class="pi pi-camera"></i> Foto del resultado (opcional)</h4>
+          <button *ngIf="modoEdicion && imagenActualRuta && !imagenPreviewUrl" pButton type="button"
+            label="Quitar foto actual" icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm"
+            [disabled]="subiendoImagenReceta" (click)="eliminarImagenActualReceta()"></button>
+        </div>
+        <div class="tw-flex tw-flex-col sm:tw-flex-row tw-items-start sm:tw-items-center tw-gap-4">
+          <div class="tw-w-28 tw-h-24 tw-rounded-lg tw-border tw-border-gray-200 tw-bg-white tw-overflow-hidden tw-flex tw-items-center tw-justify-center tw-shrink-0">
+            <img *ngIf="imagenPreviewUrl || imagenActualRuta"
+              [src]="imagenPreviewUrl || urlImagen(imagenActualRuta)"
+              alt="Resultado de la receta"
+              class="tw-w-full tw-h-full tw-object-cover" />
+            <span *ngIf="!imagenPreviewUrl && !imagenActualRuta" class="tw-text-xs tw-text-gray-400 tw-text-center tw-px-2">
+              <i class="pi pi-image tw-block tw-text-lg tw-mb-1"></i>Sin foto
+            </span>
+          </div>
+          <div class="tw-flex-1 tw-flex tw-flex-col tw-gap-1.5">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onImagenRecetaSeleccionada($event)" class="tw-text-sm" />
+            <small class="nova-modal-hint">
+              Imagen de referencia de cómo debe lucir el plato o bebida terminada (JPG, PNG o WEBP, máx. 5 MB). Visible para docentes, estudiantes y en la ficha técnica PDF.
+            </small>
+            <div *ngIf="imagenPreviewUrl">
+              <button pButton type="button" label="Descartar selección" icon="pi pi-times" class="p-button-text p-button-sm"
+                (click)="limpiarImagenSeleccionada()"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Sección de ingredientes: solo al crear una receta nueva -->
       <ng-container *ngIf="!modoEdicion">
         <div class="nova-modal-section">
@@ -200,7 +241,17 @@
 
           <ul class="lista-ingredientes" *ngIf="ingredientesNuevaReceta.length > 0">
             <li *ngFor="let ing of ingredientesNuevaReceta; let i = index">
-              <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+              <div class="tw-flex tw-flex-col">
+                <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+                <small class="tw-text-xs tw-text-gray-500" *ngIf="!ing.es_al_gusto">
+                  <ng-container *ngIf="estimarSubtotalIngrediente(ing).convertible; else noConvNueva">
+                    Costo est.: <strong>${{ estimarSubtotalIngrediente(ing).subtotal | number:'1.2-2' }}</strong>
+                  </ng-container>
+                  <ng-template #noConvNueva>
+                    <span class="tw-text-amber-700">Unidad distinta a la base ({{ estimarSubtotalIngrediente(ing).unidadBase }}): sin conversión directa al costo</span>
+                  </ng-template>
+                </small>
+              </div>
               <div class="ingrediente-controles">
                 <ng-container *ngIf="!ing.es_al_gusto; else alGustoNueva">
                   <p-inputnumber
@@ -212,7 +263,13 @@
                     [maxFractionDigits]="2"
                     styleClass="cantidad-inline-input">
                   </p-inputnumber>
-                  <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
+                  <p-select
+                    [options]="unidadesMedida"
+                    [(ngModel)]="ing.unidad_medida"
+                    [editable]="true"
+                    styleClass="tw-w-32"
+                    appendTo="body">
+                  </p-select>
                 </ng-container>
                 <ng-template #alGustoNueva>
                   <span class="al-gusto-badge">c/n (al gusto)</span>
@@ -228,6 +285,10 @@
               </div>
             </li>
           </ul>
+          <div *ngIf="ingredientesNuevaReceta.length > 0" class="nova-modal-summary tw-bg-white tw-mb-2">
+            <span class="tw-text-xs tw-text-gray-600">Conversión automática aplicada entre unidades compatibles (ej. kg ↔ gramos, litros ↔ ml).</span>
+            <strong class="tw-text-sm">Costo estimado: ${{ costoTotalEstimadoLista(ingredientesNuevaReceta) | number:'1.2-2' }}</strong>
+          </div>
           <p *ngIf="ingredientesNuevaReceta.length === 0" class="nova-modal-hint">Aún no has agregado ingredientes.</p>
 
           <div class="selector-ingrediente-grid">
@@ -236,6 +297,7 @@
               <p-select
                 [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
                 [(ngModel)]="selectorInsumoId"
+                (onChange)="alCambiarInsumoSelector()"
                 optionLabel="label"
                 optionValue="value"
                 placeholder="Selecciona un insumo..."
@@ -244,9 +306,21 @@
               </p-select>
             </div>
             <div class="nova-modal-field cantidad-field">
-              <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
+              <label>Cantidad</label>
               <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
-                placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+                placeholder="Ej. 100" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+            </div>
+            <div class="nova-modal-field tw-w-36">
+              <label>Medida en receta</label>
+              <p-select
+                [options]="unidadesSelectorOptions"
+                [(ngModel)]="selectorUnidad"
+                [editable]="true"
+                [disabled]="selectorAlGusto"
+                placeholder="gramos, ml..."
+                styleClass="tw-w-full"
+                appendTo="body">
+              </p-select>
             </div>
             <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('nueva')"></button>
           </div>
@@ -371,7 +445,17 @@
 
         <ul class="lista-ingredientes" *ngIf="ingredientesVersion.length > 0">
           <li *ngFor="let ing of ingredientesVersion; let i = index">
-            <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+            <div class="tw-flex tw-flex-col">
+              <span class="ingrediente-nombre">{{ ing.nombre_insumo }}</span>
+              <small class="tw-text-xs tw-text-gray-500" *ngIf="!ing.es_al_gusto">
+                <ng-container *ngIf="estimarSubtotalIngrediente(ing).convertible; else noConvVer">
+                  Costo est.: <strong>${{ estimarSubtotalIngrediente(ing).subtotal | number:'1.2-2' }}</strong>
+                </ng-container>
+                <ng-template #noConvVer>
+                  <span class="tw-text-amber-700">Unidad distinta a la base ({{ estimarSubtotalIngrediente(ing).unidadBase }}): sin conversión directa al costo</span>
+                </ng-template>
+              </small>
+            </div>
             <div class="ingrediente-controles">
               <ng-container *ngIf="!ing.es_al_gusto; else alGustoVersion">
                 <p-inputnumber
@@ -383,7 +467,13 @@
                   [maxFractionDigits]="2"
                   styleClass="cantidad-inline-input">
                 </p-inputnumber>
-                <span class="ingrediente-unidad">{{ ing.unidad_medida }}</span>
+                <p-select
+                  [options]="unidadesMedida"
+                  [(ngModel)]="ing.unidad_medida"
+                  [editable]="true"
+                  styleClass="tw-w-32"
+                  appendTo="body">
+                </p-select>
               </ng-container>
               <ng-template #alGustoVersion>
                 <span class="al-gusto-badge">c/n (al gusto)</span>
@@ -399,6 +489,10 @@
             </div>
           </li>
         </ul>
+        <div *ngIf="ingredientesVersion.length > 0" class="nova-modal-summary tw-bg-white tw-mb-2">
+          <span class="tw-text-xs tw-text-gray-600">Conversión automática aplicada entre unidades compatibles (ej. kg ↔ gramos, litros ↔ ml).</span>
+          <strong class="tw-text-sm">Costo estimado: ${{ costoTotalEstimadoLista(ingredientesVersion) | number:'1.2-2' }}</strong>
+        </div>
         <p *ngIf="ingredientesVersion.length === 0" class="nova-modal-hint">Esta receta aún no tiene ingredientes registrados.</p>
 
         <div class="selector-ingrediente-grid">
@@ -407,6 +501,7 @@
             <p-select
               [options]="insumoOptions" [filter]="true" filterBy="label" filterPlaceholder="Buscar..." [showClear]="true" emptyFilterMessage="Sin resultados"
               [(ngModel)]="selectorInsumoId"
+              (onChange)="alCambiarInsumoSelector()"
               optionLabel="label"
               optionValue="value"
               placeholder="Selecciona un insumo..."
@@ -415,9 +510,21 @@
             </p-select>
           </div>
           <div class="nova-modal-field cantidad-field">
-            <label>Cantidad {{ unidadInsumoSeleccionado ? '(' + unidadInsumoSeleccionado + ')' : 'en receta' }}</label>
+            <label>Cantidad</label>
             <p-inputnumber [(ngModel)]="selectorCantidad" [min]="0.01" [max]="100000" [step]="0.01" [minFractionDigits]="0" [maxFractionDigits]="2"
-              placeholder="Cantidad" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+              placeholder="Ej. 100" [disabled]="selectorAlGusto" styleClass="cantidad-input"></p-inputnumber>
+          </div>
+          <div class="nova-modal-field tw-w-36">
+            <label>Medida en receta</label>
+            <p-select
+              [options]="unidadesSelectorOptions"
+              [(ngModel)]="selectorUnidad"
+              [editable]="true"
+              [disabled]="selectorAlGusto"
+              placeholder="gramos, ml..."
+              styleClass="tw-w-full"
+              appendTo="body">
+            </p-select>
           </div>
           <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined selector-add-btn" (click)="agregarIngrediente('version')"></button>
         </div>

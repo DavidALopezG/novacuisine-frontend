@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { UsuariosService } from '../../../../services/usuarios/usuarios.service';
 import { TitulacionesService } from '../../../../services/titulaciones/titulaciones.service';
+import { ParametrosService } from '../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 
@@ -16,6 +17,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { PasswordModule } from 'primeng/password';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MessageModule } from 'primeng/message';
@@ -39,6 +41,7 @@ import { TooltipModule } from 'primeng/tooltip';
     InputIconModule,
     InputTextModule,
     SelectModule,
+    MultiSelectModule,
     PasswordModule,
     ToggleSwitchModule,
     MessageModule,
@@ -88,6 +91,7 @@ export class UsuariosComponent implements OnInit {
 
   // Catálogo de titulaciones (solo se usa cuando el rol elegido es Estudiante)
   titulaciones: any[] = [];
+  maxTitulacionesPermitidas = 3;
 
   get titulacionOptions(): { label: string; value: number }[] {
     return this.titulaciones.map(t => ({ label: t.nombre_titulacion, value: t.titulacion_id }));
@@ -97,6 +101,7 @@ export class UsuariosComponent implements OnInit {
     private fb: FormBuilder,
     private usuariosService: UsuariosService,
     private titulacionesService: TitulacionesService,
+    private parametrosService: ParametrosService,
     private notif: NotificacionService,
     private confirmacion: ConfirmationService
   ) {}
@@ -105,6 +110,13 @@ export class UsuariosComponent implements OnInit {
     this.inicializarFormulario();
     this.cargarUsuarios();
     this.cargarTitulaciones();
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat: any) => {
+        const max = Number(cat?.config_general?.max_titulaciones_estudiante);
+        if (Number.isInteger(max) && max >= 1) this.maxTitulacionesPermitidas = max;
+      },
+      error: () => {}
+    });
   }
 
   cargarTitulaciones(): void {
@@ -121,7 +133,8 @@ export class UsuariosComponent implements OnInit {
       email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
       contrasena: ['', [Validators.maxLength(72)]], // obligatoria solo al crear; vacía en edición = no se cambia
       rol_id: [1, Validators.required],
-      titulacion_id: [null], // solo aplica si rol_id = 3 (Estudiante)
+      titulacion_id: [null], // compatibilidad
+      titulaciones_ids: [[]], // solo aplica si rol_id = 3 (Estudiante)
       activo: [true]
     });
   }
@@ -161,7 +174,7 @@ export class UsuariosComponent implements OnInit {
     this.editando = false;
     this.usuarioSeleccionadoId = null;
     this.rolOriginalEdicion = null;
-    this.usuarioForm.reset({ rol_id: 1, activo: true });
+    this.usuarioForm.reset({ rol_id: 1, activo: true, titulaciones_ids: [] });
     this.mostrarForm = true;
   }
 
@@ -226,8 +239,16 @@ export class UsuariosComponent implements OnInit {
       this.notif.advertencia('La contraseña debe tener mínimo 8 caracteres, con letras y números.');
       return;
     }
-    if (!this.editando && Number(this.usuarioForm.value.rol_id) === 3 && !this.usuarioForm.value.titulacion_id) {
-      this.notif.advertencia('Selecciona la titulación del estudiante.');
+    const titsSeleccionadas: number[] = Array.isArray(this.usuarioForm.value.titulaciones_ids)
+      ? this.usuarioForm.value.titulaciones_ids.map(Number).filter(Boolean)
+      : (this.usuarioForm.value.titulacion_id ? [Number(this.usuarioForm.value.titulacion_id)] : []);
+
+    if (!this.editando && Number(this.usuarioForm.value.rol_id) === 3 && titsSeleccionadas.length === 0) {
+      this.notif.advertencia('Selecciona al menos una titulación para el estudiante.');
+      return;
+    }
+    if (!this.editando && Number(this.usuarioForm.value.rol_id) === 3 && titsSeleccionadas.length > this.maxTitulacionesPermitidas) {
+      this.notif.advertencia(`Un estudiante puede cursar máximo ${this.maxTitulacionesPermitidas} titulación(es) simultáneamente.`);
       return;
     }
     this.guardando = true;
@@ -249,7 +270,11 @@ export class UsuariosComponent implements OnInit {
         }
       });
     } else {
-      this.usuariosService.createUsuario(this.usuarioForm.value).subscribe({
+      this.usuariosService.createUsuario({
+        ...this.usuarioForm.value,
+        titulacion_id: titsSeleccionadas[0] ?? null,
+        titulaciones_ids: titsSeleccionadas
+      }).subscribe({
         next: (resp) => {
           this.guardando = false;
           this.notif.exito(resp?.message || 'Usuario creado correctamente');

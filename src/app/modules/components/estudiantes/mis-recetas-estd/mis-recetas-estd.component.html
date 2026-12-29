@@ -40,6 +40,9 @@
   <!-- Grid de tarjetas -->
   <div class="recetas-grid" *ngIf="!loading && !error && recetasFiltradas.length > 0">
     <p-card styleClass="receta-card" *ngFor="let receta of recetasFiltradas">
+      <div *ngIf="receta.imagen_ruta" class="tw-mb-3 tw-rounded-lg tw-overflow-hidden tw-h-40 tw-bg-gray-100 tw-border tw-border-gray-200">
+        <img [src]="urlImagen(receta.imagen_ruta)" [alt]="receta.nombre" class="tw-w-full tw-h-full tw-object-cover" />
+      </div>
       <div class="tw-flex tw-flex-wrap tw-gap-2 tw-mb-2">
         <p-tag severity="info" [value]="receta.nombre_asignatura || 'Sin asignatura'"></p-tag>
         <p-tag severity="secondary" [value]="receta.periodo_academico || periodoActivo"></p-tag>
@@ -71,6 +74,11 @@
           <i class="pi pi-users tw-mr-1"></i>{{ recetaDetalle.receta.porciones }} porciones ·
           <i class="pi pi-clock tw-mx-1"></i>{{ recetaDetalle.receta.tiempo_prep_min || '-' }} min
         </span>
+      </div>
+
+      <div *ngIf="recetaDetalle.receta.imagen_ruta" class="tw-rounded-xl tw-overflow-hidden tw-border tw-border-gray-200 tw-bg-gray-50">
+        <img [src]="urlImagen(recetaDetalle.receta.imagen_ruta)" [alt]="recetaDetalle.receta.nombre"
+          class="tw-w-full tw-max-h-64 tw-object-cover" />
       </div>
 
       <div class="nova-modal-section">

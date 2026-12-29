@@ -53,6 +53,15 @@
                 · {{ contarAsignaturasDeTitulacion(t.titulacion_id) }} asignatura(s)
               </span>
             </div>
+            <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-mt-1.5 tw-text-xs tw-text-gray-600">
+              <span *ngIf="t.fecha_inicio || t.fecha_fin">
+                <i class="pi pi-clock tw-text-xs tw-text-amber-700"></i>
+                {{ t.fecha_inicio || '—' }} → {{ t.fecha_fin || '—' }}
+              </span>
+              <span *ngIf="+(t.valor_matricula || 0) > 0 || +(t.valor_mensualidad || 0) > 0" class="tw-text-emerald-700 tw-font-medium">
+                Mat. ${{ (t.valor_matricula || 0) | number:'1.2-2' }} · Mens. ${{ (t.valor_mensualidad || 0) | number:'1.2-2' }}
+              </span>
+            </div>
           </div>
 
           <div class="tw-flex tw-items-center tw-gap-1" (click)="$event.stopPropagation()">
@@ -93,10 +102,24 @@
               <p-tag [value]="titulacionActiva.tipo || 'Titulación'" severity="warn"></p-tag>
             </div>
             <p class="tw-text-xs tw-text-gray-500 tw-mt-1">
-              Duración del programa y tope máximo de cuotas en Cobros:
-              <strong>{{ titulacionActiva.duracion_meses || 12 }} meses</strong> ·
-              Prelación activa: un estudiante no puede matricularse en el Nivel N si no ha aprobado el Nivel N-1.
+              Duración y tope máximo de cuotas en Cobros:
+              <strong>{{ titulacionActiva.duracion_meses || 12 }} meses</strong>
+              <span *ngIf="titulacionActiva.fecha_inicio || titulacionActiva.fecha_fin">
+                · Vigencia: <strong>{{ titulacionActiva.fecha_inicio || 'Sin definir' }}</strong> al <strong>{{ titulacionActiva.fecha_fin || 'Sin definir' }}</strong>
+              </span>
+              · Prelación activa entre niveles.
             </p>
+            <div class="tw-flex tw-flex-wrap tw-gap-2 tw-mt-2">
+              <span class="tw-text-xs tw-bg-gray-100 tw-text-gray-800 tw-px-2.5 tw-py-1 tw-rounded-md">
+                Matrícula fija: <strong>${{ (titulacionActiva.valor_matricula || 0) | number:'1.2-2' }}</strong>
+              </span>
+              <span class="tw-text-xs tw-bg-gray-100 tw-text-gray-800 tw-px-2.5 tw-py-1 tw-rounded-md">
+                Mensualidad: <strong>${{ (titulacionActiva.valor_mensualidad || 0) | number:'1.2-2' }}</strong>
+              </span>
+              <span class="tw-text-xs tw-bg-amber-50 tw-border tw-border-amber-200 tw-text-amber-900 tw-px-2.5 tw-py-1 tw-rounded-md">
+                Total programa: <strong>${{ costoTotalPrograma(titulacionActiva) | number:'1.2-2' }}</strong>
+              </span>
+            </div>
           </div>
 
           <button
@@ -233,6 +256,7 @@
           <label>Duración (meses) *</label>
           <p-inputNumber
             [(ngModel)]="duracionMeses"
+            (ngModelChange)="alCambiarInicioODuracion()"
             [min]="1"
             [max]="120"
             [useGrouping]="false"
@@ -243,9 +267,69 @@
         </div>
       </div>
 
-      <small class="nova-modal-hint">
-        La duración en meses define también el límite máximo de cuotas mensuales a diferir en el módulo de Cobros.
-      </small>
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Fecha de inicio</label>
+          <input
+            type="date"
+            pInputText
+            [(ngModel)]="fechaInicio"
+            (ngModelChange)="alCambiarInicioODuracion()"
+            class="tw-w-full"
+          />
+        </div>
+
+        <div class="nova-modal-field">
+          <label>Fecha de fin (límite de pagos)</label>
+          <input
+            type="date"
+            pInputText
+            [(ngModel)]="fechaFin"
+            class="tw-w-full"
+          />
+        </div>
+      </div>
+
+      <div class="nova-modal-grid-2">
+        <div class="nova-modal-field">
+          <label>Valor fijo de matrícula ($)</label>
+          <p-inputNumber
+            [(ngModel)]="valorMatricula"
+            mode="decimal"
+            prefix="$ "
+            [min]="0"
+            [max]="50000"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            placeholder="0.00"
+            styleClass="tw-w-full"
+            inputStyleClass="tw-w-full"
+          ></p-inputNumber>
+        </div>
+
+        <div class="nova-modal-field">
+          <label>Valor mensual periódico ($)</label>
+          <p-inputNumber
+            [(ngModel)]="valorMensualidad"
+            mode="decimal"
+            prefix="$ "
+            [min]="0"
+            [max]="10000"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            placeholder="0.00"
+            styleClass="tw-w-full"
+            inputStyleClass="tw-w-full"
+          ></p-inputNumber>
+        </div>
+      </div>
+
+      <div class="nova-modal-summary tw-bg-white">
+        <span class="tw-text-xs tw-text-gray-600">
+          Estos valores se cargan por defecto al generar planes de pago y limitan el número de cuotas y su fecha tope.
+        </span>
+        <strong class="tw-text-sm tw-whitespace-nowrap">Total: ${{ costoTotalEstimadoModal | number:'1.2-2' }}</strong>
+      </div>
     </div>
 
     <!-- Sección para agregar las asignaturas por niveles al crear la titulación -->

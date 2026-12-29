@@ -144,16 +144,18 @@
           </div>
 
           <div class="nova-modal-field" *ngIf="!editando && usuarioForm.value.rol_id == 3">
-            <label>Titulación *</label>
-            <p-select
+            <label>Titulación(es) * (máx. {{ maxTitulacionesPermitidas }})</label>
+            <p-multiselect
               [options]="titulacionOptions"
-              formControlName="titulacion_id"
+              formControlName="titulaciones_ids"
               optionLabel="label"
               optionValue="value"
-              placeholder="Selecciona una titulación..."
+              [selectionLimit]="maxTitulacionesPermitidas"
+              display="chip"
+              placeholder="Selecciona 1 o más titulaciones..."
               styleClass="tw-w-full"
               appendTo="body">
-            </p-select>
+            </p-multiselect>
           </div>
         </div>
 

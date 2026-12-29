@@ -151,26 +151,29 @@ export class GestionHorariosComponent implements OnInit {
     { label: 'Reprobado', value: 'REPROBADO' }
   ];
 
-  // Solo se puede matricular estudiantes de la misma titulación que la asignatura del grupo,
-  // y se excluyen los que ya están matriculados en este bloque.
+  private estudiantePerteneceATitulacion(e: any, titulacionId: number | null): boolean {
+    if (!titulacionId || !e) return false;
+    const ids: number[] = Array.isArray(e.titulaciones_ids) && e.titulaciones_ids.length > 0
+      ? e.titulaciones_ids.map(Number)
+      : (e.titulacion_id ? [Number(e.titulacion_id)] : []);
+    return ids.includes(Number(titulacionId));
+  }
+
+  // Se excluyen los que ya están matriculados en este bloque y se priorizan quienes cursan la titulación del grupo.
   get estudiantesDisponiblesOptions(): { label: string; value: string; otraTitulacion: boolean; nombreTitulacion: string }[] {
     const yaMatriculadosIds = new Set(this.estudiantesMatriculados.map(e => String(e.estudiante_id)));
-    // Antes esto filtraba también por e.titulacion_id === this.horarioMatriculaTitulacionId,
-    // lo que ocultaba SILENCIOSAMENTE a cualquier estudiante de otra titulación — aunque
-    // "Asignar receta" (estudiante_receta_acceso) nunca tuvo esa restricción. Se quita para
-    // que ambos flujos sean consistentes: el docente decide, no un filtro oculto.
     return this.estudiantes
       .filter(e => !yaMatriculadosIds.has(String(e.estudiante_id)))
       .sort((a, b) => {
-        const aCoincide = a.titulacion_id === this.horarioMatriculaTitulacionId ? 0 : 1;
-        const bCoincide = b.titulacion_id === this.horarioMatriculaTitulacionId ? 0 : 1;
+        const aCoincide = this.estudiantePerteneceATitulacion(a, this.horarioMatriculaTitulacionId) ? 0 : 1;
+        const bCoincide = this.estudiantePerteneceATitulacion(b, this.horarioMatriculaTitulacionId) ? 0 : 1;
         return aCoincide - bCoincide;
       })
       .map(e => ({
         label: `${e.apellido} ${e.nombre} (${e.codigo_estudiante})${e.cedula ? ' · CI ' + e.cedula : ''}`,
         value: e.estudiante_id,
-        otraTitulacion: e.titulacion_id !== this.horarioMatriculaTitulacionId,
-        nombreTitulacion: e.nombre_titulacion || 'Otra titulación'
+        otraTitulacion: Boolean(this.horarioMatriculaTitulacionId) && !this.estudiantePerteneceATitulacion(e, this.horarioMatriculaTitulacionId),
+        nombreTitulacion: e.nombres_titulaciones || e.nombre_titulacion || 'Otra titulación'
       }));
   }
 
@@ -473,8 +476,9 @@ export class GestionHorariosComponent implements OnInit {
     }
 
     const estudiante = this.estudiantes.find(e => e.estudiante_id === this.estudianteAMatricular);
-    const cruzaTitulacion = this.horarioMatriculaTitulacionId && estudiante?.titulacion_id
-      && estudiante.titulacion_id !== this.horarioMatriculaTitulacionId;
+    const cruzaTitulacion = Boolean(this.horarioMatriculaTitulacionId)
+      && Boolean(estudiante)
+      && !this.estudiantePerteneceATitulacion(estudiante, this.horarioMatriculaTitulacionId);
 
     if (cruzaTitulacion) {
       this.confirmacion.confirm({

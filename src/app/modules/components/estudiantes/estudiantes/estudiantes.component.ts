@@ -5,6 +5,7 @@ import { EstudiantesService } from './../../../../services/estudiantes/estudiant
 import { RecetasService } from './../../../../services/recetas/recetas.service';
 import { TitulacionesService } from './../../../../services/titulaciones/titulaciones.service';
 import { HorariosService } from './../../../../services/horarios/horarios.service';
+import { ParametrosService } from './../../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../../shared/spinner/spinner.component';
 import { APP_CONFIG } from '../../../../config/app.config.env';
@@ -19,6 +20,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 import { DividerModule } from 'primeng/divider';
@@ -41,6 +43,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
     InputIconModule,
     InputTextModule,
     SelectModule,
+    MultiSelectModule,
     MessageModule,
     TooltipModule,
     DividerModule,
@@ -56,12 +59,15 @@ export class EstudiantesComponent implements OnInit {
   listaEstudiantes: any[] = [];
   recetasDelEstudiante: any[] = [];
   avanceMalla: any = null;
+  avancesMalla: any[] = [];
+  indiceMallaActiva = 0;
   grupoSeleccionadoPorAsig: { [asigId: number]: number | null } = {};
   matriculandoAsigId: number | null = null;
   calificandoAsigId: number | null = null;
   cambiandoEstadoId: string | null = null;
   estudianteSeleccionado: any = null;
   titulaciones: any[] = []; // catálogo para el select del modal de registro
+  maxTitulacionesPermitidas = 3;
   catalogoRecetas: any[] = []; // catálogo para el select de "Asignar receta"
 
   // UI State
@@ -92,6 +98,7 @@ export class EstudiantesComponent implements OnInit {
     apellido: '',
     email: '',
     titulacion_id: null as number | null,
+    titulaciones_ids: [] as number[],
     cedula: '',
     fecha_nacimiento: '', // yyyy-mm-dd, viene de un <input type="date">
     contrasena: ''
@@ -113,8 +120,18 @@ export class EstudiantesComponent implements OnInit {
   }
 
   get nombreTitulacionSeleccionado(): string {
+    if (this.estudianteSeleccionado?.nombres_titulaciones) {
+      return this.estudianteSeleccionado.nombres_titulaciones;
+    }
     const t = this.titulaciones.find(t => t.titulacion_id === this.estudianteSeleccionado?.titulacion_id);
     return t?.nombre_titulacion || 'Sin titulación asignada';
+  }
+
+  seleccionarMallaExpediente(idx: number): void {
+    if (idx < 0 || idx >= this.avancesMalla.length) return;
+    this.indiceMallaActiva = idx;
+    this.avanceMalla = this.avancesMalla[idx];
+    this.precargarGruposRapidos();
   }
 
   /** URL absoluta de la foto (el backend la sirve como estático fuera de /api). */
@@ -129,6 +146,7 @@ export class EstudiantesComponent implements OnInit {
     private recetasService: RecetasService,
     private titulacionesService: TitulacionesService,
     private horariosService: HorariosService,
+    private parametrosService: ParametrosService,
     private notif: NotificacionService,
     private confirmacion: ConfirmationService
   ) {}
@@ -137,6 +155,15 @@ export class EstudiantesComponent implements OnInit {
     this.cargarEstudiantes();
     this.cargarTitulaciones();
     this.cargarCatalogoRecetas();
+    this.parametrosService.obtenerCatalogo().subscribe({
+      next: (cat: any) => {
+        const max = Number(cat?.config_general?.max_titulaciones_estudiante);
+        if (Number.isInteger(max) && max >= 1) {
+          this.maxTitulacionesPermitidas = max;
+        }
+      },
+      error: () => {}
+    });
   }
 
   // --- CARGA DE DATOS ---
@@ -203,7 +230,11 @@ export class EstudiantesComponent implements OnInit {
     this.estudiantesService.getPerfilCompleto(estudiante.estudiante_id).subscribe({
       next: (res) => {
         this.recetasDelEstudiante = res.recetas || [];
-        this.avanceMalla = res.avanceMalla || null;
+        this.avancesMalla = Array.isArray(res.avancesMalla) && res.avancesMalla.length > 0
+          ? res.avancesMalla
+          : (res.avanceMalla ? [res.avanceMalla] : []);
+        this.indiceMallaActiva = Math.min(this.indiceMallaActiva, Math.max(0, this.avancesMalla.length - 1));
+        this.avanceMalla = this.avancesMalla[this.indiceMallaActiva] || res.avanceMalla || null;
         this.precargarGruposRapidos();
         // Refresca con los datos más recientes del estudiante (ej. foto_ruta o estado activo)
         if (res.estudiante) {
@@ -405,6 +436,7 @@ export class EstudiantesComponent implements OnInit {
       apellido: '',
       email: '',
       titulacion_id: null,
+      titulaciones_ids: [],
       cedula: '',
       fecha_nacimiento: '',
       contrasena: ''
@@ -416,12 +448,16 @@ export class EstudiantesComponent implements OnInit {
     this.editandoEstudiante = true;
     this.estudianteEditandoId = String(est.estudiante_id);
     const fechaIso = est.fecha_nacimiento ? String(est.fecha_nacimiento).slice(0, 10) : '';
+    const idsActuales: number[] = Array.isArray(est.titulaciones_ids) && est.titulaciones_ids.length > 0
+      ? est.titulaciones_ids.map((x: any) => Number(x))
+      : (est.titulacion_id ? [Number(est.titulacion_id)] : []);
     this.nuevoEstudiante = {
       codigo_estudiante: est.codigo_estudiante || '',
       nombre: est.nombre || '',
       apellido: est.apellido || '',
       email: est.email || '',
-      titulacion_id: est.titulacion_id ?? null,
+      titulacion_id: idsActuales[0] ?? null,
+      titulaciones_ids: idsActuales,
       cedula: est.cedula || String(est.estudiante_id || ''),
       fecha_nacimiento: fechaIso,
       contrasena: ''
@@ -432,10 +468,15 @@ export class EstudiantesComponent implements OnInit {
   crearEstudiante(): void {
     if (this.guardandoEstudiante) return;
 
+    const titsSeleccionadas = (this.nuevoEstudiante.titulaciones_ids || []).map(Number).filter(Boolean);
     if (!this.nuevoEstudiante.nombre?.trim() || !this.nuevoEstudiante.apellido?.trim() ||
-        !this.nuevoEstudiante.email?.trim() || !this.nuevoEstudiante.titulacion_id ||
+        !this.nuevoEstudiante.email?.trim() || titsSeleccionadas.length === 0 ||
         !this.nuevoEstudiante.cedula?.trim()) {
-      this.notif.advertencia('Completa los campos obligatorios: Cédula, Nombre, Apellido, Email y Titulación.');
+      this.notif.advertencia('Completa los campos obligatorios: Cédula, Nombre, Apellido, Email y al menos una Titulación.');
+      return;
+    }
+    if (titsSeleccionadas.length > this.maxTitulacionesPermitidas) {
+      this.notif.advertencia(`Un estudiante puede cursar máximo ${this.maxTitulacionesPermitidas} titulación(es) simultáneamente.`);
       return;
     }
 
@@ -444,10 +485,16 @@ export class EstudiantesComponent implements OnInit {
       return;
     }
 
+    const payload = {
+      ...this.nuevoEstudiante,
+      titulacion_id: titsSeleccionadas[0],
+      titulaciones_ids: titsSeleccionadas
+    };
+
     this.guardandoEstudiante = true;
 
     if (this.editandoEstudiante && this.estudianteEditandoId) {
-      this.estudiantesService.actualizarEstudiante(this.estudianteEditandoId, this.nuevoEstudiante).subscribe({
+      this.estudiantesService.actualizarEstudiante(this.estudianteEditandoId, payload).subscribe({
         next: () => {
           this.guardandoEstudiante = false;
           this.notif.exito('Estudiante actualizado correctamente');
@@ -467,7 +514,7 @@ export class EstudiantesComponent implements OnInit {
     }
 
     this.estudiantesService.createEstudiante({
-      ...this.nuevoEstudiante,
+      ...payload,
       usuario_id: this.nuevoEstudiante.cedula.trim()
     }).subscribe({
       next: (res) => {
@@ -574,8 +621,11 @@ export class EstudiantesComponent implements OnInit {
     }
 
     const receta = this.catalogoRecetas.find(r => r.receta_id === this.recetaSeleccionadaId);
-    const cruzaTitulacion = receta?.titulacion_id && this.estudianteSeleccionado.titulacion_id
-      && receta.titulacion_id !== this.estudianteSeleccionado.titulacion_id;
+    const titsEst: number[] = Array.isArray(this.estudianteSeleccionado?.titulaciones_ids) && this.estudianteSeleccionado.titulaciones_ids.length > 0
+      ? this.estudianteSeleccionado.titulaciones_ids.map(Number)
+      : (this.estudianteSeleccionado?.titulacion_id ? [Number(this.estudianteSeleccionado.titulacion_id)] : []);
+    const cruzaTitulacion = receta?.titulacion_id && titsEst.length > 0
+      && !titsEst.includes(Number(receta.titulacion_id));
 
     if (cruzaTitulacion) {
       this.confirmacion.confirm({
@@ -621,6 +671,8 @@ export class EstudiantesComponent implements OnInit {
     this.estudianteSeleccionado = null;
     this.recetasDelEstudiante = [];
     this.avanceMalla = null;
+    this.avancesMalla = [];
+    this.indiceMallaActiva = 0;
     this.grupoSeleccionadoPorAsig = {};
     this.fotoSeleccionada = null;
     this.nuevoEstudiante = {
@@ -629,6 +681,7 @@ export class EstudiantesComponent implements OnInit {
       apellido: '',
       email: '',
       titulacion_id: null,
+      titulaciones_ids: [],
       cedula: '',
       fecha_nacimiento: '',
       contrasena: ''

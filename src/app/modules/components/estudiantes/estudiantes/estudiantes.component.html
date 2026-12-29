@@ -50,6 +50,7 @@
         <th></th>
         <th>Código</th>
         <th>Nombre Completo</th>
+        <th>Titulación(es)</th>
         <th>Email</th>
         <th>Estado</th>
         <th>Fecha Ingreso</th>
@@ -66,6 +67,16 @@
         </td>
         <td class="student-code">{{ est.codigo_estudiante }}</td>
         <td class="student-name">{{ est.apellido }}, {{ est.nombre }}</td>
+        <td>
+          <div class="tw-flex tw-flex-wrap tw-gap-1">
+            <ng-container *ngIf="est.titulaciones?.length; else titUnica">
+              <p-tag *ngFor="let t of est.titulaciones" severity="warn" [value]="t.nombre_titulacion"></p-tag>
+            </ng-container>
+            <ng-template #titUnica>
+              <span class="tw-text-xs tw-text-gray-500">{{ est.nombre_titulacion || 'Sin asignar' }}</span>
+            </ng-template>
+          </div>
+        </td>
         <td>{{ est.email }}</td>
         <td>
           <p-tag
@@ -99,7 +110,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="8" class="empty-state">
+        <td colspan="9" class="empty-state">
           <i class="pi pi-inbox"></i>
           No se encontraron estudiantes con los filtros seleccionados.
         </td>
@@ -145,8 +156,13 @@
           </div>
         </div>
         <div class="dato-item">
-          <label>Titulación</label>
-          <span>{{ nombreTitulacionSeleccionado }}</span>
+          <label>Titulación(es) activas</label>
+          <div class="tw-flex tw-flex-wrap tw-gap-1" *ngIf="estudianteSeleccionado?.titulaciones?.length; else sinTitsExp">
+            <p-tag *ngFor="let t of estudianteSeleccionado.titulaciones" severity="warn" [value]="t.nombre_titulacion"></p-tag>
+          </div>
+          <ng-template #sinTitsExp>
+            <span>{{ nombreTitulacionSeleccionado }}</span>
+          </ng-template>
         </div>
         <div class="dato-item" *ngIf="avanceMalla?.resumen">
           <label>Nivel actual</label>
@@ -201,6 +217,16 @@
           </small>
         </div>
         <p-tag severity="info" [value]="'Periodo activo: ' + avanceMalla.periodo_activo"></p-tag>
+      </div>
+
+      <div *ngIf="avancesMalla.length > 1" class="tw-flex tw-flex-wrap tw-gap-2 tw-mb-3">
+        <button *ngFor="let m of avancesMalla; let idx = index" pButton type="button"
+          [label]="m.nombre_titulacion || ('Titulación ' + (idx + 1))"
+          [severity]="indiceMallaActiva === idx ? 'warn' : 'secondary'"
+          [outlined]="indiceMallaActiva !== idx"
+          size="small"
+          (click)="seleccionarMallaExpediente(idx)">
+        </button>
       </div>
 
       <div *ngIf="!avanceMalla.tiene_titulacion || avanceMalla.niveles.length === 0" class="empty-state empty-state--inline">
@@ -338,19 +364,22 @@
       </div>
 
       <div class="nova-modal-section">
-        <h4 class="nova-modal-section-title"><i class="pi pi-graduation-cap"></i> Titulación y fotografía</h4>
+        <h4 class="nova-modal-section-title"><i class="pi pi-graduation-cap"></i> Titulación(es) y fotografía</h4>
         <div class="nova-modal-grid-2">
           <div class="nova-modal-field">
-            <label>Titulación *</label>
-            <p-select
+            <label>Titulación(es) * (máx. {{ maxTitulacionesPermitidas }})</label>
+            <p-multiselect
               [options]="titulacionOptions"
-              [(ngModel)]="nuevoEstudiante.titulacion_id"
+              [(ngModel)]="nuevoEstudiante.titulaciones_ids"
               optionLabel="label"
               optionValue="value"
-              placeholder="Selecciona una titulación..."
+              [selectionLimit]="maxTitulacionesPermitidas"
+              display="chip"
+              placeholder="Selecciona 1 o más titulaciones..."
               styleClass="tw-w-full"
               appendTo="body">
-            </p-select>
+            </p-multiselect>
+            <small class="nova-modal-hint">La primera seleccionada se marca como principal.</small>
           </div>
 
           <div class="nova-modal-field">

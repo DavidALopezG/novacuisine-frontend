@@ -62,4 +62,15 @@ export class RecetasService {
   exportarPdf(id: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${id}/exportar/pdf`, { responseType: 'blob' });
   }
+
+  // Foto del resultado final del plato / bebida
+  subirImagen(id: number, archivo: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('imagen', archivo);
+    return this.http.post(`${this.apiUrl}/${id}/imagen`, formData);
+  }
+
+  eliminarImagen(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}/imagen`);
+  }
 }

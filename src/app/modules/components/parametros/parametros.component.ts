@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ParametrosService } from '../../../services/parametros/parametros.service';
 import { NotificacionService } from '../../../services/notificacion/notificacion.service';
 import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
@@ -110,6 +111,8 @@ export class ParametrosComponent implements OnInit {
   // Reglas generales (CONFIG_GENERAL)
   cupoMaximoHorario = 6;
   periodoActivoDefecto = '2026-II';
+  maxTitulacionesEstudiante = 3;
+  diaLimitePagoDefault = 5;
   notificarMoraAuto = true;
   guardandoReglas = false;
 
@@ -177,10 +180,14 @@ export class ParametrosComponent implements OnInit {
     const cupo = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'CUPO_MAXIMO_HORARIO');
     const per = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'PERIODO_ACTIVO');
     const mora = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'NOTIFICAR_MORA_AUTO');
+    const maxTit = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'MAX_TITULACIONES_ESTUDIANTE');
+    const diaLim = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'DIA_LIMITE_PAGO_DEFAULT');
 
     if (cupo) this.cupoMaximoHorario = Number(cupo.valor) || 6;
     if (per) this.periodoActivoDefecto = per.valor || '2026-II';
     if (mora) this.notificarMoraAuto = String(mora.valor).toLowerCase() === 'true';
+    if (maxTit) this.maxTitulacionesEstudiante = Number(maxTit.valor) || 3;
+    if (diaLim) this.diaLimitePagoDefault = Number(diaLim.valor) || 5;
   }
 
   get metaCategoriaActiva(): CategoriaMeta {
@@ -298,27 +305,27 @@ export class ParametrosComponent implements OnInit {
     if (this.guardandoReglas) return;
     const cupoRow = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'CUPO_MAXIMO_HORARIO');
     const perRow = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'PERIODO_ACTIVO');
+    const maxTitRow = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'MAX_TITULACIONES_ESTUDIANTE');
+    const diaLimRow = this.parametros.find(p => p.categoria === 'CONFIG_GENERAL' && p.codigo === 'DIA_LIMITE_PAGO_DEFAULT');
 
-    if (!cupoRow || !perRow) return;
+    const llamadas: any[] = [];
+    if (cupoRow) llamadas.push(this.parametrosService.actualizarParametro(cupoRow.parametro_id, { valor: String(this.cupoMaximoHorario) }));
+    if (perRow) llamadas.push(this.parametrosService.actualizarParametro(perRow.parametro_id, { valor: this.periodoActivoDefecto }));
+    if (maxTitRow) llamadas.push(this.parametrosService.actualizarParametro(maxTitRow.parametro_id, { valor: String(this.maxTitulacionesEstudiante) }));
+    if (diaLimRow) llamadas.push(this.parametrosService.actualizarParametro(diaLimRow.parametro_id, { valor: String(this.diaLimitePagoDefault) }));
+
+    if (llamadas.length === 0) return;
     this.guardandoReglas = true;
 
-    this.parametrosService.actualizarParametro(cupoRow.parametro_id, { valor: String(this.cupoMaximoHorario) }).subscribe({
+    forkJoin(llamadas).subscribe({
       next: () => {
-        this.parametrosService.actualizarParametro(perRow.parametro_id, { valor: this.periodoActivoDefecto }).subscribe({
-          next: () => {
-            this.guardandoReglas = false;
-            this.notif.exito('Reglas generales del sistema actualizadas.');
-            this.cargarDatos();
-          },
-          error: (err) => {
-            this.guardandoReglas = false;
-            this.notif.error(err?.error?.error || 'Error al actualizar el periodo activo.');
-          }
-        });
+        this.guardandoReglas = false;
+        this.notif.exito('Reglas generales del sistema actualizadas.');
+        this.cargarDatos();
       },
       error: (err) => {
         this.guardandoReglas = false;
-        this.notif.error(err?.error?.error || 'Error al actualizar el cupo máximo.');
+        this.notif.error(err?.error?.error || 'Error al actualizar las reglas generales.');
       }
     });
   }
